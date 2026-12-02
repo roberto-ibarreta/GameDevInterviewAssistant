@@ -7,6 +7,23 @@ and versions follow [Semantic Versioning](https://semver.org/). The version is s
 `docs/ACCEPTANCE_TEST_PLAN.md`, including the ones that need real providers, real meeting audio and a built
 installer. Until then releases are prereleases.
 
+## [0.9.0-beta.2] — 2026-12-02 (beta; unsigned)
+
+### Added
+- **Session problem banner** on the session page and the overlay. Problems that used to appear only in the log
+  or the status log are now shown where you are looking: transcription that stopped (red), transcription errors
+  or reconnects that may recover (amber), and failed AI suggestions. The banner clears once things work again;
+  a stopped channel stays reported until the next session.
+- The overlay can be **dragged from anywhere**, not only by its header. Buttons, the sources expander, the
+  scrollbar and the resize grip still work normally, and Lock position still prevents moving.
+
+### Changed
+- **OpenAI "no credits" / quota errors stop transcription** with a clear message and a link to OpenAI billing,
+  instead of silently failing every utterance while the status said "Connected".
+- **Start is blocked when audio capture is Mock but a real transcription provider is selected** (the session
+  would have recorded nothing). The message offers "Open Audio settings".
+- CI: GitHub Actions updated to their Node.js 24 versions.
+
 ## [0.9.0-beta.1] — 2026-12-02 (first beta; unsigned)
 
 ### Added
