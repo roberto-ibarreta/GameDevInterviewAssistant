@@ -28,10 +28,25 @@ $root = $root.Substring(0, 1).ToUpperInvariant() + $root.Substring(1)
 Set-Location $root
 
 function Step([string]$text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
-function Fail([string]$text) { Write-Host "FAILED: $text" -ForegroundColor Red; exit 1 }
+# In GitHub Actions, failures are also written as ::error annotations (readable without log access).
+function Annotate([string]$text) {
+    if (-not $env:GITHUB_ACTIONS) { return }
+    $t = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+    if ($t.Length -gt 4000) { $t = $t.Substring(0, 4000) }
+    Write-Host "::error::$t"
+}
+function Fail([string]$text) { Write-Host "FAILED: $text" -ForegroundColor Red; Annotate "publish.ps1: $text"; exit 1 }
 function Invoke-Checked([string]$what, [scriptblock]$block) {
-    & $block
-    if ($LASTEXITCODE -ne 0) { Fail "$what (exit code $LASTEXITCODE)" }
+    $ErrorActionPreference = 'Continue'   # PS 5.1: captured native stderr must not become a terminating error
+    $output = & $block 2>&1
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $output | ForEach-Object { Write-Host $_ }
+    if ($code -ne 0) {
+        $errors = @($output | ForEach-Object { "$_" } | Where-Object { $_ -match ': error |error [A-Z]+\d+' } | Select-Object -Unique -First 15)
+        if ($errors.Count) { Annotate ("$what errors:`n" + ($errors -join "`n")) }
+        Fail "$what (exit code $code)"
+    }
 }
 
 $appProject = 'src\InterviewAssistant.App\InterviewAssistant.App.csproj'
@@ -55,11 +70,25 @@ if (-not $SkipTests) {
     $results = @()
     foreach ($t in 'UnitTests', 'IntegrationTests') {
         $exe = Join-Path $buildBin "$Configuration\net10.0-windows\$t.exe"
-        $log = & $exe 2>&1
+        $ErrorActionPreference = 'Continue'
+        $log = @(& $exe 2>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
-        $summary = ($log | Select-String 'Total:' | Select-Object -Last 1).Line.Trim()
+        $ErrorActionPreference = 'Stop'
+        $summaryLine = $log | Where-Object { $_ -match 'Total:' } | Select-Object -Last 1
+        $summary = if ($summaryLine) { $summaryLine.Trim() } else { "$t produced no summary (exit code $code)" }
         Write-Host "  $summary"
-        if ($code -ne 0) { $log | Select-String '\[FAIL\]' | ForEach-Object { Write-Host $_.Line -ForegroundColor Red }; Fail "$t failed" }
+        if ($code -ne 0) {
+            # Each failed test with the lines that follow it (message, first stack frames).
+            for ($i = 0; $i -lt $log.Count; $i++) {
+                if ($log[$i] -match '\[FAIL\]') {
+                    $block = ($log[$i..([Math]::Min($i + 8, $log.Count - 1))] | ForEach-Object { $_.Trim() }) -join "`n"
+                    Write-Host $block -ForegroundColor Red
+                    Annotate "$t failure:`n$block"
+                }
+            }
+            if (-not ($log -match '\[FAIL\]')) { Annotate ("$t exited with $code; last output:`n" + (($log | Select-Object -Last 25) -join "`n")) }
+            Fail "$t failed"
+        }
         $results += $summary
     }
     $testSummary = $results -join '; '

@@ -26,7 +26,14 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $root = $root.Substring(0, 1).ToUpperInvariant() + $root.Substring(1)
 Set-Location $root
 
-function Fail([string]$text, [int]$code = 1) { Write-Host "FAILED: $text" -ForegroundColor Red; exit $code }
+# In GitHub Actions, failures are also written as ::error annotations (readable without log access).
+function Annotate([string]$text) {
+    if (-not $env:GITHUB_ACTIONS) { return }
+    $t = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+    if ($t.Length -gt 4000) { $t = $t.Substring(0, 4000) }
+    Write-Host "::error::$t"
+}
+function Fail([string]$text, [int]$code = 1) { Write-Host "FAILED: $text" -ForegroundColor Red; Annotate "build-installer.ps1: $text"; exit $code }
 
 # Locate ISCC.exe: parameter, PATH, the default install folders, then the uninstall registry entry.
 $iscc = $null
