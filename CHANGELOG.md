@@ -7,6 +7,15 @@ and versions follow [Semantic Versioning](https://semver.org/). The version is s
 `docs/ACCEPTANCE_TEST_PLAN.md`, including the ones that need real providers, real meeting audio and a built
 installer. Until then releases are prereleases.
 
+## [0.9.0-beta.4] — 2026-12-02 (beta; unsigned)
+
+### Changed
+- **Closing the main window hides the app to the notification area (tray)** instead of exiting. Left-click the
+  tray icon or choose **Open** to bring it back; right-click → **Quit** exits. Quitting while a session records asks
+  first. A running session keeps recording while the window is hidden, and the tray tooltip says so.
+- Starting the app while it is already running brings the running window back (it used to show an "already
+  running" message).
+
 ## [0.9.0-beta.3] — 2026-12-02 (beta; unsigned)
 
 `0.9.0-beta.2` was tagged but never released: its build stopped at a test that measured memory for the whole

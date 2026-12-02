@@ -12,7 +12,9 @@ public partial class MainWindow : FluentWindow
         DataContext = viewModel;
         theme.Initialize(this);
         SourceInitialized += (_, _) => hotkeys.Attach(this);
-        Closing += (_, _) => overlay.Close();
+        // Closed, not Closing: closing the window normally only hides it to the tray (TrayService), and the overlay
+        // must stay up while a session runs in the background.
+        Closed += (_, _) => overlay.Close();
         _ = viewModel.CurrentPage.OnNavigatedToAsync();
     }
 }

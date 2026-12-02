@@ -27,6 +27,18 @@ public static partial class NativeMethods
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
     private static partial nint GetWindowLongPtr(nint hWnd, int nIndex);
 
+    private const int ASFW_ANY = -1;
+
+    [LibraryImport("user32.dll", EntryPoint = "AllowSetForegroundWindow")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindowNative(int processId);
+
+    /// <summary>
+    /// Called by a second launch (which owns the foreground) before it asks the running instance to show its window,
+    /// so Windows lets that window come to the front instead of only flashing in the taskbar.
+    /// </summary>
+    public static void AllowAnyProcessToSetForeground() => AllowSetForegroundWindowNative(ASFW_ANY);
+
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static partial nint SetWindowLongPtr(nint hWnd, int nIndex, nint dwNewLong);
 

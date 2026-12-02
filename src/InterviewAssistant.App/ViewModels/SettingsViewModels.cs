@@ -485,7 +485,7 @@ public sealed partial class PrivacySettingsViewModel : PageViewModel
             await Backups.RestoreAsync(path, NullIfEmpty(BackupPassword), safety, RestoreSettings, CancellationToken.None);
             _dialogs.Info("Restore complete", $"Data restored. A copy of the previous data is in {safety}. The app will now restart.");
             if (Environment.ProcessPath is { } exe) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
-            System.Windows.Application.Current.Shutdown();
+            App.ExitApplication();
         }
         catch (Storage.BackupException ex) { _dialogs.Error("Restore", ex.Message); }
         finally { BackupBusy = false; }

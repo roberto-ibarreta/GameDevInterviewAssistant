@@ -43,6 +43,17 @@ public partial class App : Application
     internal static bool SuppressStartupForTests { get; set; }
 
     private static Mutex? _singleInstance;
+    /// <summary>Set by a second launch to bring this instance's window back (it may be hidden in the tray).</summary>
+    private static EventWaitHandle? _activateRequest;
+    private static RegisteredWaitHandle? _activateWait;
+    private const string ActivateEventName = @"Local\GameDevInterviewAssistant.Activate";
+
+    /// <summary>Exits the app on purpose (e.g. restart after a restore): closing the main window then really closes it.</summary>
+    internal static void ExitApplication()
+    {
+        if (Current is App { _host: not null }) Services.GetRequiredService<TrayService>().MarkQuitting();
+        Current.Shutdown();
+    }
     internal static readonly Serilog.Core.LoggingLevelSwitch LogLevel = new(Serilog.Events.LogEventLevel.Information);
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -62,9 +73,12 @@ public partial class App : Application
             // One instance per Windows user: a second copy would share the database and could mark the running
             // session as interrupted during crash recovery.
             _singleInstance = new Mutex(true, @"Local\GameDevInterviewAssistant.SingleInstance", out var created);
+            _activateRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
             if (!created)
             {
-                MessageBox.Show("GameDev Interview Assistant is already running.", "GameDev Interview Assistant", MessageBoxButton.OK, MessageBoxImage.Information);
+                // The running copy may be hidden in the tray: ask it to show its window instead of saying "already running".
+                NativeMethods.AllowAnyProcessToSetForeground();
+                _activateRequest.Set();
                 Shutdown(0);
                 return;
             }
@@ -126,6 +140,14 @@ public partial class App : Application
                 Shutdown(0);
                 return;
             }
+
+            // Closing the main window hides it to the tray; Quit in the tray menu exits.
+            var tray = Services.GetRequiredService<TrayService>();
+            tray.Attach(main);
+            SessionEnding += (_, _) => tray.MarkQuitting();   // Windows sign-out / shutdown must not be blocked by hide-to-tray
+            if (_activateRequest is { } activate)
+                _activateWait = ThreadPool.RegisterWaitForSingleObject(activate,
+                    (_, _) => Dispatcher.BeginInvoke(new Action(tray.ShowMainWindow)), null, Timeout.Infinite, executeOnlyOnce: false);
             if (repository.InterruptedSessions > 0)
                 MessageBox.Show(main, $"{repository.InterruptedSessions} session(s) were interrupted because the app closed unexpectedly. Saved transcript lines and completed suggestions were kept; recording was not resumed.\n\nReview or delete them in Session History.",
                     "Interrupted session", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -220,6 +242,7 @@ public partial class App : Application
         services.AddSingleton<SessionRunner>();
         services.AddSingleton<OverlayService>();
         services.AddSingleton<HotkeyService>();
+        services.AddSingleton<TrayService>();
 
         // Pages
         services.AddSingleton<DashboardViewModel>();
@@ -260,6 +283,7 @@ public partial class App : Application
             if (_host is { } host)
             {
                 Services.GetRequiredService<HotkeyService>().Dispose();
+                Services.GetRequiredService<TrayService>().Dispose();
                 var coordinator = Services.GetRequiredService<InterviewSessionCoordinator>();
                 var finished = Task.Run(async () =>
                 {
@@ -281,6 +305,8 @@ public partial class App : Application
         {
             Log.Information("Application exited");
             Log.CloseAndFlush();
+            _activateWait?.Unregister(null);
+            _activateRequest?.Dispose();
             _singleInstance?.Dispose();
             base.OnExit(e);
         }

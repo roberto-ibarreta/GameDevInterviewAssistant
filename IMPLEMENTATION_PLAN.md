@@ -256,6 +256,8 @@ integration 40). Not a git repository, so no diff log.
   amber while it may recover; cleared by the next final / reconnect / completed answer); OpenAI "no credits" / quota
   errors are fatal with an actionable message instead of failing every utterance; Mock capture + a real transcription
   provider blocks Start with an "Open Audio settings" fix (`SessionReadiness.CheckCapture`)
+- [x] Close to tray (`TrayService`, WinForms `NotifyIcon`): closing the main window hides it, tray menu Open / Quit,
+  confirm Quit while recording, sign-out not blocked, second launch shows the running window; tests use a fake icon
 - [ ] P3 polish: friendly labels instead of enum names in some combo boxes (see audit)
 
 ### M5.6 Security, dependencies, backup

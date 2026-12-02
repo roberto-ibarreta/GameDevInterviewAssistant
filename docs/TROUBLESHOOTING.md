@@ -13,7 +13,7 @@ level on **Diagnostics**.
 |---|---|
 | "Windows protected your PC" | The beta is unsigned. Verify the SHA-256 checksum, then **More info → Run anyway**. See [Installation](INSTALLATION_GUIDE.md#windows-smartscreen-and-antivirus). |
 | First start is slow (3–5 s) | Antivirus scans the new files on first start. Later starts took about 1.2 s on the build PC. |
-| "GameDev Interview Assistant is already running" | Only one copy per Windows user can run. Look for it in the taskbar or tray, or end it in Task Manager. |
+| The window is gone but the app still runs / "already running" | Closing the window hides it to the tray. Left-click the tray icon (or right-click → **Open**); starting the app again also brings it back. To exit, right-click the tray icon → **Quit**. |
 | "could not start … Your data was not deleted" | Usually a failed database upgrade or a locked or damaged file. The message names the pre-upgrade copy (`sessions.pre-v5-….bak`). Check the log. You can restore a backup (see [Backup and recovery](BACKUP_AND_RECOVERY.md)). Do not delete the data folder. |
 | "Database schema version N is newer than this application supports" | The data was used by a newer version. Install that version again, or restore a backup made with this one. |
 | A message about interrupted sessions | The app closed unexpectedly during a session. Saved lines and completed suggestions were kept, and recording was **not** resumed. Review them in **Session History** (Interrupted badge). |

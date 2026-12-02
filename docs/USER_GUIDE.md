@@ -89,6 +89,17 @@ never resumed automatically.
 | Diagnostics | Versions, startup time, latency, database check, diagnostic report, log level | [Troubleshooting](TROUBLESHOOTING.md) |
 | All settings | Where settings live, portable mode | [Configuration](CONFIGURATION_GUIDE.md) |
 
+## Closing and quitting
+
+Closing the main window (the **X**) does not exit the app: it keeps running in the notification area (tray), and a
+running session keeps recording. The first time, a notification says so.
+
+- **Open** the window again: left-click the tray icon, or right-click it and choose **Open**. Starting the app
+  again also brings the running copy back.
+- **Quit**: right-click the tray icon and choose **Quit**. If a session is recording, you are asked first; the
+  transcript and suggestions so far are saved.
+- Windows signing out or shutting down closes the app normally.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action (global; change on the **Overlay** page) |
