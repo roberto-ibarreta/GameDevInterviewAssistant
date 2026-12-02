@@ -55,6 +55,8 @@ installer. Until then releases are prereleases.
   - `scripts/publish.ps1`: tests, a self-contained win-x64 build, a forbidden-file audit, a smoke test of the
     published exe (`--smoke-test`), the portable ZIP, SHA256SUMS and a release manifest.
   - `scripts/build-installer.ps1` and `installer/GameDevInterviewAssistant.iss` (Inno Setup 6).
+  - `.github/workflows/release.yml`: tag `v<version>` → tests, packages, installer with a silent test install,
+    and a draft GitHub Release.
   - `scripts/generate-notices.py` and `scripts/make-icon.ps1`.
 - **Performance and stability harness:** opt-in with `GDIA_PERF_REPORT=1`. Results are in
   `docs/PERFORMANCE_RESULTS.md`. 30-, 60-, 120- and 240-minute simulated sessions; start/stop leak checks.
@@ -80,7 +82,8 @@ Details in `docs/RELEASE_READINESS_AUDIT.md`.
 - Not code-signed. Windows SmartScreen will warn.
 - Not verified with real AI-provider or transcription-provider keys on the release machine.
 - Meeting-app audio capture (Zoom, Teams, Meet and others) is not verified with real meeting audio.
-- The installer script exists but no installer was built: Inno Setup is not installed on the build PC.
+- The installer is built and silently test-installed in GitHub Actions. The interactive wizard, upgrades and the
+  uninstall data prompt have not been tried by hand yet.
 - No automatic update mechanism (deliberately deferred; see `docs/INSTALLATION_GUIDE.md`).
 - Local Whisper transcription is still pending.
 

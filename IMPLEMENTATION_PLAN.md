@@ -262,7 +262,9 @@ integration 40). Not a git repository, so no diff log.
 - [x] Versioning 0.9.0-beta.1 (Directory.Build.props), CHANGELOG.md
 - [x] App icon (generated), portable mode (`portable.marker`)
 - [x] scripts/publish.ps1: tests, self-contained win-x64, forbidden-file audit, smoke test (published + portable), ZIP, SHA256SUMS, release manifest
-- [~] installer/GameDevInterviewAssistant.iss + scripts/build-installer.ps1 written; **not compiled or tested** (Inno Setup not installed)
+- [x] installer/GameDevInterviewAssistant.iss + scripts/build-installer.ps1: built and silently test-installed (install → smoke test → uninstall) in GitHub Actions
+- [x] .github/workflows/release.yml: tag → tests, package, installer, draft GitHub Release; packaging changes on main → dry run
+- [ ] Installer: interactive wizard, upgrade over an older version, uninstall data prompt (manual)
 - [ ] Code signing (no certificate; releases labelled unsigned)
 - [x] Update mechanism: deferred, design documented
 - [x] Docs: user, installation, configuration, audio, language/Pinyin, prompts, knowledge, mock, export, troubleshooting, privacy/security, backup, performance, dependency, readiness, acceptance

@@ -15,7 +15,7 @@ Status legend:
 
 | ID | Scenario | Critical | Status |
 |---|---|---|---|
-| A | Install, first run, onboarding, uninstall | Yes | Partial: portable ZIP verified; **installer Blocked** (Inno Setup not installed); clean-VM run pending |
+| A | Install, first run, onboarding, uninstall | Yes | Partial: portable ZIP verified; installer built and silently test-installed in CI; interactive install, upgrade and clean-VM run pending |
 | B | Demo session end to end without keys | Yes | Pass (automated) |
 | C | Real live English interview: real audio, real transcription, real AI | Yes | **Blocked:** no API keys, no meeting session |
 | D | Bilingual Mandarin / mixed-language session with Pinyin | Yes | Partial: pipeline and Pinyin pass; real provider and transcription **Blocked** |
@@ -48,7 +48,7 @@ Automated or verified evidence:
 - the `UiSmokeTests` render the onboarding window.
 
 Pending:
-- installer build and `-TestInstall` (needs Inno Setup 6);
+- the interactive installer wizard and its uninstall data prompt. The build and `-TestInstall` itself passed in GitHub Actions;
 - SmartScreen behaviour;
 - a clean-VM run;
 - upgrade from an older install.

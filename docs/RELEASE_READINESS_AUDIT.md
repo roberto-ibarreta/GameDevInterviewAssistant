@@ -32,7 +32,7 @@ Baseline:
 | Logging | Fixed 14-file retention, no level setting, no diagnostic report | Level and retention settings, sanitized diagnostic report |
 | Providers | Fallback before the first token, but no same-provider retry | One bounded retry for transient errors |
 | Performance | No measurements, no long-session tests | Harness, baseline and results, always-on stability tests |
-| Packaging | No version scheme, publish script, installer, notices, changelog or icon | All added (installer script not yet compiled) |
+| Packaging | No version scheme, publish script, installer, notices, changelog or icon | All added; installer built and silently test-installed in GitHub Actions |
 | Onboarding | None | Skippable 11-step wizard, reopenable |
 | Docs | Missing user, installation, troubleshooting, backup and security guides | Written (README lists them) |
 
@@ -58,7 +58,7 @@ Priority definitions:
 | P1-1 | No real AI provider request has ever been made (no keys on the dev PC). Parsers and error handling are tested only against documented formats with fake transports. | **Open.** First beta task: `GDIA_LLM_TESTS=1` with Claude and OpenAI keys; scenario C. |
 | P1-2 | Real transcription (OpenAI Realtime) not verified end to end during M5 | **Open** (`GDIA_OPENAI_TESTS`) |
 | P1-3 | Meeting-app audio capture never verified with real meeting audio. Process-loopback activation only (Chrome, Edge, new Teams); Zoom not installed. | **Open.** Compatibility matrix marks everything "not verified". |
-| P1-4 | Installer never compiled or tested (Inno Setup not installed) | **Open.** `build-installer.ps1 -TestInstall` is ready. |
+| P1-4 | Installer: built and silently test-installed (install → smoke test → uninstall) in GitHub Actions (GitHub Actions run 46859424619 (2026-12-02, windows-latest)); interactive wizard, upgrade and the uninstall data prompt not tried by hand | **Partly done.** Manual check pending. |
 | P1-5 | No clean-machine test (fresh Windows 10 and 11 VM, standard user) | **Open** |
 | P1-6 | Exported DOCX and PDF not opened by hand in Microsoft Word or a PDF viewer. The PDF is verified by re-parsing with PdfPig. | **Open** (scenario F) |
 | P1-7 | Manual screen-sharing check of privacy mode in a meeting app | **Open** (scenario I) |
@@ -111,7 +111,7 @@ Priority definitions:
 | Package audit (no personal data or credentials) + smoke test of the published exe | ✅ | required |
 | P0 open = 0 | ✅ | required |
 | P1 open = 0 | ❌ (7 open) | required |
-| Installer built and test-installed | ❌ | required |
+| Installer built and test-installed | ✅ silent test install in CI; manual pending | required |
 | Signed binaries | ❌ | strongly recommended |
 | Measured real-provider latency within targets | ❌ | required |
 

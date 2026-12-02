@@ -27,11 +27,13 @@ keys) is stored in `Data\` next to the exe instead of `%LOCALAPPDATA%\GameDevInt
 the marker to use the per-user folder instead. API keys are encrypted for your Windows account (DPAPI):
 after copying the folder to another PC or user, enter the keys again.
 
-## Option 2: Installer (script ready, not yet built)
+## Option 2: Installer
 
-`installer/GameDevInterviewAssistant.iss` (Inno Setup 6) and `scripts/build-installer.ps1` are in the
-repository. **No installer has been built or tested yet**, because Inno Setup is not installed on the
-build PC. When built, the installer is designed to:
+`GameDevInterviewAssistant-0.9.0-beta.1-win-x64-setup.exe`, built from `installer/GameDevInterviewAssistant.iss`
+(Inno Setup 6) by `scripts/build-installer.ps1`. It is built in GitHub Actions (Inno Setup is not installed on the
+development PC). There, it was installed silently for the current user, the installed app passed the start-up
+smoke test, and it was uninstalled silently (GitHub Actions run 46859424619 (2026-12-02, windows-latest)). The interactive wizard, upgrade over an older
+version and the uninstall data prompt have **not** been tried by hand yet. The installer is designed to:
 
 * install per user by default without administrator rights (`%LOCALAPPDATA%\Programs\GameDevInterviewAssistant`),
   or for all users if you choose that in the privileges dialog;
