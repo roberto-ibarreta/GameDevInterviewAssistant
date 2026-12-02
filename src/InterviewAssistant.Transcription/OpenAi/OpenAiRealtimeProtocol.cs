@@ -182,6 +182,19 @@ public static class OpenAiRealtimeProtocol
         e.ErrorType is "authentication_error" or "permission_error"
         || e.ErrorCode is "invalid_api_key" or "unauthorized" or "insufficient_permissions" or "model_not_found";
 
+    /// <summary>
+    /// The account cannot pay for transcription (no credits / quota exhausted). Every further utterance would fail the
+    /// same way, so this is non-retryable. OpenAI reports it per utterance ("…transcription.failed") as well as on "error".
+    /// </summary>
+    public static bool IsBillingError(RealtimeServerEvent e) =>
+        e.ErrorCode is "insufficient_quota" or "billing_hard_limit_reached" or "billing_not_active"
+        || (e.ErrorMessage is { } m && (m.Contains("no credits", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("exceeded your current quota", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("billing", StringComparison.OrdinalIgnoreCase)));
+
+    public const string BillingErrorMessage =
+        "Your OpenAI account has no credits left, so transcription stopped. Add credits at platform.openai.com → Settings → Billing, then start a new session.";
+
     public static DetectedLanguage MapLanguage(IReadOnlyList<string>? languages, string text)
     {
         if (languages is { Count: > 0 })

@@ -46,7 +46,13 @@ public sealed record AnswerFinishedEvent(string AnswerId, AnswerOutcome Outcome,
 /// <summary>Knowledge used to ground an answer (for the source inspection panel). Sent before the first answer line.</summary>
 public sealed record AnswerSourcesEvent(string AnswerId, Knowledge.KnowledgeContext Knowledge) : SessionEvent;
 
-public sealed record StatusEvent(string Component, bool Healthy, string Message) : SessionEvent;
+public sealed record StatusEvent(string Component, bool Healthy, string Message) : SessionEvent
+{
+    /// <summary>Transcription channel this status is about (null for other components).</summary>
+    public AudioChannel? Channel { get; init; }
+    /// <summary>Connection state reported by the transcription provider (null for other components).</summary>
+    public TranscriptionConnectionState? ConnectionState { get; init; }
+}
 
 public sealed record SessionModeChangedEvent(bool AiAuthorized, bool TranscriptionOnly, bool Paused) : SessionEvent;
 

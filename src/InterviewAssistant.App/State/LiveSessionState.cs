@@ -48,6 +48,44 @@ public sealed partial class LiveSessionState : ObservableObject
     public ObservableCollection<AnswerViewModel> Answers { get; } = [];
     public ObservableCollection<string> StatusLog { get; } = [];
 
+    // ---- Problems the user must see (not just a status-log line) ----
+
+    private sealed record Problem(string Source, string Message, bool Stopped);
+    /// <summary>Active problems by key (one per transcription channel, one for AI, one for the session). Bounded by the key set.</summary>
+    private readonly Dictionary<string, Problem> _problems = [];
+
+    /// <summary>What is going wrong right now, one line per distinct problem; empty when everything works.</summary>
+    [ObservableProperty] private string _alertText = "";
+    /// <summary>True when something stopped for good (e.g. transcription failed); false for problems that may recover.</summary>
+    [ObservableProperty] private bool _alertIsError;
+    public bool HasAlert => AlertText.Length > 0;
+    partial void OnAlertTextChanged(string value) => OnPropertyChanged(nameof(HasAlert));
+
+    private void SetProblem(string key, string source, string message, bool stopped = false)
+    {
+        // A channel that stopped stays reported even if a late event for it arrives.
+        if (_problems.TryGetValue(key, out var existing) && existing.Stopped && !stopped) return;
+        _problems[key] = new Problem(source, message, stopped);
+        UpdateAlert();
+    }
+
+    private void ClearProblem(string key)
+    {
+        if (_problems.TryGetValue(key, out var p) && !p.Stopped && _problems.Remove(key)) UpdateAlert();
+    }
+
+    private void UpdateAlert()
+    {
+        // Both channels usually fail for the same reason (key, credits): show it once.
+        AlertText = string.Join("\n", _problems.Values
+            .GroupBy(p => p.Message)
+            .Select(g => $"{string.Join(" + ", g.Select(p => p.Source).Distinct())}: {g.Key}"));
+        AlertIsError = _problems.Values.Any(p => p.Stopped);
+    }
+
+    private static string ChannelKey(AudioChannel c) => $"tx:{c}";
+    private static string ChannelSource(AudioChannel c) => c == AudioChannel.Interviewer ? "Interviewer transcription" : "Microphone transcription";
+
     public string RecordingStatus => !IsRunning ? "Not recording" : IsPaused ? "Paused" : "Recording";
     public string ModeText => !IsRunning ? "" : TranscriptionOnly ? "Transcription only" : AiAuthorized ? "AI assistance authorized" : "AI assistance off";
 
@@ -78,6 +116,8 @@ public sealed partial class LiveSessionState : ObservableObject
         Transcript.Clear();
         Answers.Clear();
         StatusLog.Clear();
+        _problems.Clear();
+        UpdateAlert();
         _openLines.Clear();
         _pendingSources.Clear();
         InterviewerCaption = CandidateCaption = "";
@@ -125,6 +165,7 @@ public sealed partial class LiveSessionState : ObservableObject
                 break;
             case TranscriptEvent t:
                 ApplyTranscript(t.Update);
+                if (t.Update.IsFinal) ClearProblem(ChannelKey(t.Update.Channel)); // transcription works again
                 if (!AnswerInProgress) Generation = t.Update.IsFinal ? Resting : GenerationStatus.Transcribing;
                 break;
             case QuestionDetectedEvent q:
@@ -154,7 +195,12 @@ public sealed partial class LiveSessionState : ObservableObject
                     answer.Finish(finished);
                     if (finished.Outcome == AnswerOutcome.Completed) LastMetrics = answer.MetricsText;
                 }
-                if (finished.Outcome == AnswerOutcome.Failed) Log($"Answer failed: {finished.Error}");
+                if (finished.Outcome == AnswerOutcome.Failed)
+                {
+                    Log($"Answer failed: {finished.Error}");
+                    SetProblem("ai", "AI suggestion", $"failed — {finished.Error}");
+                }
+                else if (finished.Outcome == AnswerOutcome.Completed) ClearProblem("ai");
                 if (CurrentAnswer?.Id == finished.AnswerId)
                     Generation = finished.Outcome switch
                     {
@@ -168,7 +214,14 @@ public sealed partial class LiveSessionState : ObservableObject
                 {
                     ProviderStatus = st.Message;
                     ProviderHealthy = st.Healthy;
+                    if (!st.Healthy) SetProblem("ai", "AI suggestion", st.Message);
                 }
+                else if (st.Channel is { } ch)
+                {
+                    if (!st.Healthy) SetProblem(ChannelKey(ch), ChannelSource(ch), st.Message, stopped: st.ConnectionState == TranscriptionConnectionState.Failed);
+                    else if (st.ConnectionState == TranscriptionConnectionState.Connected) ClearProblem(ChannelKey(ch));
+                }
+                else if (!st.Healthy) SetProblem("session:" + st.Component, st.Component, st.Message, stopped: true);
                 Log($"{st.Component}: {st.Message}");
                 break;
         }

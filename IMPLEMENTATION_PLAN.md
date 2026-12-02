@@ -251,6 +251,11 @@ integration 40). Not a git repository, so no diff log.
 - [x] Privacy page: what leaves this computer, backup / validate / restore, clear logs / temp files / stored keys
 - [x] Diagnostics: version details, start-up phases, database integrity, sanitized diagnostic report (preview, save, never uploaded), log level + retention
 - [x] Dark-theme screenshot review of changed pages
+- [x] Session problems are visible, not only in the status log (2026-12-02, after a real test produced nothing silently):
+  "Session problem" banner on the session page and overlay (`LiveSessionState.AlertText`; red when transcription stopped,
+  amber while it may recover; cleared by the next final / reconnect / completed answer); OpenAI "no credits" / quota
+  errors are fatal with an actionable message instead of failing every utterance; Mock capture + a real transcription
+  provider blocks Start with an "Open Audio settings" fix (`SessionReadiness.CheckCapture`)
 - [ ] P3 polish: friendly labels instead of enum names in some combo boxes (see audit)
 
 ### M5.6 Security, dependencies, backup

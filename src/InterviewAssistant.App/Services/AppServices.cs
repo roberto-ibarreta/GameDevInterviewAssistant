@@ -202,6 +202,7 @@ public sealed class SessionRunner
 
     public async Task StartAsync(SessionStartOptions options)
     {
+        if (CheckCapture() is { } captureProblem) throw new SessionNotReadyException(captureProblem);
         WeakReferenceMessenger.Default.Send(new ViewModels.SessionStartingMessage());
         _state.Reset();
         var session = await _coordinator.StartAsync(options);
@@ -312,7 +313,11 @@ public sealed class SessionRunner
     public Task AskAsync(string question) => _coordinator.AskAsync(question);
     public Task<bool> RegenerateAsync(string questionId, AnswerVariant variant) => _coordinator.RegenerateAsync(questionId, variant);
     public bool CancelGeneration() => _coordinator.CancelGeneration();
-    public Task<string?> CheckReadinessAsync() => _coordinator.CheckReadinessAsync();
+    /// <summary>Capture problems first (they need the Audio page), then the transcription provider's own check.</summary>
+    public async Task<string?> CheckReadinessAsync() =>
+        CheckCapture() ?? await _coordinator.CheckReadinessAsync();
+
+    public string? CheckCapture() => _settings is null ? null : SessionReadiness.CheckCapture(_settings.Current);
 
     private void UpdateElapsed()
     {

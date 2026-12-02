@@ -29,7 +29,9 @@ public partial class OverlayWindow : Window
         _saveBoundsTimer.Stop();
 
         RestoreSavedBounds(settings.Current.Overlay);
-        DragHandle.MouseLeftButtonDown += OnDragHandleMouseDown;
+        PreviewMouseLeftButtonDown += OnOverlayPreviewMouseDown;
+        PreviewMouseMove += OnOverlayPreviewMouseMove;
+        PreviewMouseLeftButtonUp += (_, _) => _dragStart = null;
         SourceInitialized += OnSourceInitialized;
         LocationChanged += (_, _) => ScheduleSave();
         SizeChanged += (_, _) => ScheduleSave();
@@ -61,13 +63,46 @@ public partial class OverlayWindow : Window
             if (_hwnd != 0) NativeMethods.EnsureWindowVisible(_hwnd);
         });
 
-    private void OnDragHandleMouseDown(object sender, MouseButtonEventArgs e)
+    /// <summary>Where a possible drag started (window coordinates); null when the press was on a control or the overlay is locked.</summary>
+    private Point? _dragStart;
+
+    // The whole overlay is a drag surface. Preview events are used because the answer ScrollViewer marks
+    // MouseLeftButtonDown handled. The move only starts past the system drag threshold, so clicks still click.
+    private void OnOverlayPreviewMouseDown(object sender, MouseButtonEventArgs e) =>
+        _dragStart = !_settings.Current.Overlay.LockPosition && !IsInteractive(e.OriginalSource as DependencyObject)
+            ? e.GetPosition(this)
+            : null;
+
+    private void OnOverlayPreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (_settings.Current.Overlay.LockPosition) return;
-        if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase)
+        if (_dragStart is not { } start) return;
+        if (e.LeftButton != MouseButtonState.Pressed)
         {
-            try { DragMove(); } catch (InvalidOperationException) { }
+            _dragStart = null;
+            return;
         }
+        var delta = e.GetPosition(this) - start;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _dragStart = null;
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
+    /// <summary>Controls that own their mouse input (buttons, expander headers, scrollbars, text input, resize grip).</summary>
+    private bool IsInteractive(DependencyObject? element)
+    {
+        for (var current = element; current is not null && !ReferenceEquals(current, this); current = Parent(current))
+        {
+            if (current is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.Thumb
+                or System.Windows.Controls.Primitives.ScrollBar or System.Windows.Controls.Primitives.TextBoxBase
+                or System.Windows.Controls.Primitives.Selector or System.Windows.Controls.Slider
+                or System.Windows.Controls.Primitives.ResizeGrip or System.Windows.Documents.Hyperlink)
+                return true;
+        }
+        return false;
+
+        static DependencyObject? Parent(DependencyObject d) =>
+            d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
     }
 
     private void RestoreSavedBounds(OverlaySettings o)

@@ -38,8 +38,8 @@
             Background="Transparent"
             BorderBrush="{DynamicResource App.BorderStrong}">
         <DockPanel>
-            <!-- Header: drag handle, status, controls -->
-            <Grid DockPanel.Dock="Top" x:Name="DragHandle" Background="Transparent" Margin="0,0,0,10">
+            <!-- Header: status, controls. The whole overlay can be dragged (see code-behind); the move cursor here is a hint. -->
+            <Grid DockPanel.Dock="Top" x:Name="OverlayHeader" Background="Transparent" Margin="0,0,0,10">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Setter Property="Cursor" Value="SizeAll" />
@@ -121,6 +121,25 @@
                     </Button>
                 </StackPanel>
             </Grid>
+
+            <!-- Live problems: shown here too, since the overlay is what the user watches during an interview -->
+            <Border x:Name="OverlayAlert" DockPanel.Dock="Top" Margin="0,0,0,8"
+                    Visibility="{Binding State.HasAlert, Converter={StaticResource BoolToVis}}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource WarningBanner}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding State.AlertIsError}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource App.DangerSoft}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource App.Danger}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Warning24" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding State.AlertText}" TextWrapping="Wrap" FontSize="11.5" />
+                </DockPanel>
+            </Border>
 
             <!-- Privacy mode: nothing private is rendered -->
             <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0"

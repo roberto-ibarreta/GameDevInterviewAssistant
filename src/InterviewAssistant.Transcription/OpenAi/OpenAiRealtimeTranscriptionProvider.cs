@@ -285,6 +285,7 @@ public sealed class OpenAiRealtimeTranscriptionProvider : ITranscriptionProvider
                     }
                     case "conversation.item.input_audio_transcription.failed":
                         Item(e.ItemId).Final = true;
+                        if (OpenAiRealtimeProtocol.IsBillingError(e)) ThrowBilling(e);
                         report(TranscriptionConnectionState.Connected, $"An utterance could not be transcribed: {e.ErrorMessage ?? e.ErrorCode}", 0, true, null, null);
                         break;
                     case "error":
@@ -293,11 +294,18 @@ public sealed class OpenAiRealtimeTranscriptionProvider : ITranscriptionProvider
                             report(TranscriptionConnectionState.Failed, $"OpenAI error: {e.ErrorMessage ?? e.ErrorCode}", 0, true, null, null);
                             throw new TranscriptionFatalException($"OpenAI transcription error: {e.ErrorCode ?? e.ErrorType}");
                         }
+                        if (OpenAiRealtimeProtocol.IsBillingError(e)) ThrowBilling(e);
                         if (e.ErrorCode is "session_expired") return ConnectionEnd.ServerClosed;
                         report(TranscriptionConnectionState.Connected, $"OpenAI error: {e.ErrorMessage ?? e.ErrorCode ?? e.ErrorType}", 0, true, null, null);
                         break;
                 }
             }
+        }
+
+        void ThrowBilling(RealtimeServerEvent e)
+        {
+            report(TranscriptionConnectionState.Failed, OpenAiRealtimeProtocol.BillingErrorMessage, 0, true, null, null);
+            throw new TranscriptionFatalException(OpenAiRealtimeProtocol.BillingErrorMessage + $" (OpenAI: {e.ErrorCode ?? e.ErrorMessage})");
         }
     }
 

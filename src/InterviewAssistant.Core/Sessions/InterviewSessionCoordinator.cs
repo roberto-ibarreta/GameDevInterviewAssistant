@@ -270,8 +270,11 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         if (s.IsError) _log.LogWarning("Transcription {Channel}: {State} — {Message}", s.Channel, s.State, s.Message);
         // Latency-only reports are diagnostics, not user-facing status lines.
         if (s.FirstPartialLatencyMs is null && s.FinalLatencyMs is null)
-            _ = EmitAsync(run, new StatusEvent($"Transcription ({s.Channel})", !s.IsError, s.Message));
+            _ = EmitAsync(run, new StatusEvent($"Transcription ({s.Channel})", !s.IsError, s.Message) { Channel = s.Channel, ConnectionState = s.State });
     }
+
+    private Task EmitTranscriptionStoppedAsync(RunState run, AudioChannel channel, string message) =>
+        EmitAsync(run, new StatusEvent($"Transcription ({channel})", false, message) { Channel = channel, ConnectionState = TranscriptionConnectionState.Failed });
 
     private async Task TranscribeChannelAsync(RunState run, AudioChannel channel, ITranscriptionProvider provider, TranscriptionOptions options)
     {
@@ -291,12 +294,12 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         {
             // User-fixable (key, endpoint, provider error): one line, no stack trace.
             _log.LogWarning("Transcription stopped on channel {Channel}: {Reason}", channel, ex.Message);
-            await EmitAsync(run, new StatusEvent($"Transcription ({channel})", false, ex.Message)).ConfigureAwait(false);
+            await EmitTranscriptionStoppedAsync(run, channel, ex.Message).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "Transcription failed on channel {Channel}", channel);
-            await EmitAsync(run, new StatusEvent($"Transcription ({channel})", false, ex.Message)).ConfigureAwait(false);
+            await EmitTranscriptionStoppedAsync(run, channel, $"Transcription stopped: {ex.Message}").ConfigureAwait(false);
         }
     }
 

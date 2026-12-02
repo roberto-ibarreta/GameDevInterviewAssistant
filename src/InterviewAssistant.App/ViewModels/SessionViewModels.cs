@@ -298,6 +298,7 @@ public sealed partial class InterviewSessionViewModel : PageViewModel, IRecipien
     {
         try
         {
+            StartBlockerIsAudio = _runner.CheckCapture() is not null;
             StartBlocker = await _runner.CheckReadinessAsync() ?? "";
         }
         catch (Exception ex)
@@ -306,6 +307,17 @@ public sealed partial class InterviewSessionViewModel : PageViewModel, IRecipien
             StartBlocker = "";
         }
     }
+
+    /// <summary>The start blocker is fixed on the Audio page (otherwise on the Transcription page).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartBlockerFixLabel))]
+    private bool _startBlockerIsAudio;
+
+    public string StartBlockerFixLabel => StartBlockerIsAudio ? "Open Audio settings" : "Open Transcription settings";
+
+    [RelayCommand]
+    private void FixStartBlocker() =>
+        WeakReferenceMessenger.Default.Send(new NavigateMessage(StartBlockerIsAudio ? typeof(AudioSettingsViewModel) : typeof(TranscriptionSettingsViewModel)));
 
     partial void OnAiAuthorizedChanged(bool value)
     {
@@ -339,6 +351,7 @@ public sealed partial class InterviewSessionViewModel : PageViewModel, IRecipien
         {
             // Settings changed since the page was shown: show the reason inline, no dialog or stack trace.
             _log.LogWarning("Session not started: {Reason}", ex.Message);
+            StartBlockerIsAudio = _runner.CheckCapture() is not null;
             StartBlocker = ex.Message;
         }
         catch (Exception ex)

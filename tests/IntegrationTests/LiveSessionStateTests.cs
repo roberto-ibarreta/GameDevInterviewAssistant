@@ -50,6 +50,83 @@ public class LiveSessionStateTests
         Assert.Equal("Then", Assert.IsType<AnswerLineEvent>(kept[2]).Text);
     }
 
+    private static StatusEvent Tx(AudioChannel ch, bool healthy, string message, TranscriptionConnectionState state) =>
+        new($"Transcription ({ch})", healthy, message) { Channel = ch, ConnectionState = state };
+
+    private static TranscriptEvent Final(AudioChannel ch, string text) =>
+        new(new TranscriptUpdate("u-" + text, ch, text, true, TimeSpan.Zero, TimeSpan.Zero, DetectedLanguage.English, null, "t"));
+
+    [Fact]
+    public void Stopped_transcription_raises_a_sticky_error_alert_shown_once_for_both_channels()
+    {
+        var s = NewState();
+        s.Apply(new SessionStartedEvent("s", "n", DateTimeOffset.UtcNow, true, false));
+        Assert.False(s.HasAlert);
+
+        const string noCredits = "Your OpenAI account has no credits left, so transcription stopped.";
+        s.Apply(Tx(AudioChannel.Interviewer, false, noCredits, TranscriptionConnectionState.Failed));
+        s.Apply(Tx(AudioChannel.Candidate, false, noCredits, TranscriptionConnectionState.Failed));
+        Assert.True(s.HasAlert);
+        Assert.True(s.AlertIsError);
+        Assert.Equal($"Interviewer transcription + Microphone transcription: {noCredits}", s.AlertText);
+
+        // A late final or "Connected" for a stopped channel does not hide the error; stopping keeps it visible.
+        s.Apply(Final(AudioChannel.Interviewer, "late"));
+        s.Apply(Tx(AudioChannel.Interviewer, true, "Connected", TranscriptionConnectionState.Connected));
+        s.Apply(new SessionStoppedEvent("s", TimeSpan.FromSeconds(5)));
+        Assert.Contains(noCredits, s.AlertText);
+
+        s.Reset();   // next session starts clean
+        Assert.False(s.HasAlert);
+    }
+
+    [Fact]
+    public void Recoverable_problems_warn_and_clear_when_the_channel_works_again()
+    {
+        var s = NewState();
+        s.Apply(new SessionStartedEvent("s", "n", DateTimeOffset.UtcNow, true, false));
+        s.Apply(Tx(AudioChannel.Interviewer, false, "An utterance could not be transcribed: could not decode", TranscriptionConnectionState.Connected));
+        Assert.True(s.HasAlert);
+        Assert.False(s.AlertIsError);
+        s.Apply(Final(AudioChannel.Candidate, "other channel"));   // a different channel does not clear it
+        Assert.True(s.HasAlert);
+        s.Apply(Final(AudioChannel.Interviewer, "How do you sync movement?"));
+        Assert.False(s.HasAlert);
+
+        s.Apply(Tx(AudioChannel.Interviewer, false, "Rate limited by OpenAI (HTTP 429).", TranscriptionConnectionState.Reconnecting));
+        s.Apply(Tx(AudioChannel.Interviewer, true, "Reconnecting (attempt 1/5)…", TranscriptionConnectionState.Reconnecting));
+        Assert.True(s.HasAlert);   // still not working
+        s.Apply(Tx(AudioChannel.Interviewer, true, "Connected (gpt-4o-transcribe, 24 kHz PCM)", TranscriptionConnectionState.Connected));
+        Assert.False(s.HasAlert);
+    }
+
+    [Fact]
+    public void Failed_suggestions_raise_an_alert_until_an_answer_completes()
+    {
+        var s = NewState();
+        s.Apply(new SessionStartedEvent("s", "n", DateTimeOffset.UtcNow, true, false));
+        s.Apply(new AnswerFinishedEvent("a1", AnswerOutcome.Failed, new LatencyMetrics(null, null, null, null), "No API key stored for 'Claude'."));
+        Assert.Contains("AI suggestion: failed — No API key stored", s.AlertText);
+        s.Apply(new AnswerFinishedEvent("a2", AnswerOutcome.Cancelled, new LatencyMetrics(null, null, null, null), "Superseded"));
+        Assert.True(s.HasAlert);
+        s.Apply(new AnswerFinishedEvent("a3", AnswerOutcome.Completed, new LatencyMetrics(100, 200, 300, 1), null));
+        Assert.False(s.HasAlert);
+    }
+
+    [Theory]
+    [InlineData(AudioCaptureMode.Mock, TranscriptionProviderKind.OpenAIStreaming, true)]
+    [InlineData(AudioCaptureMode.WindowsDevices, TranscriptionProviderKind.OpenAIStreaming, false)]
+    [InlineData(AudioCaptureMode.Mock, TranscriptionProviderKind.Mock, false)]   // the scripted demo needs no audio
+    public void Mock_capture_with_a_real_transcriber_blocks_the_session(AudioCaptureMode capture, TranscriptionProviderKind provider, bool blocked)
+    {
+        var settings = new AppSettings().Normalize() is var d
+            ? d with { Audio = d.Audio with { CaptureMode = capture }, Transcription = d.Transcription with { Provider = provider } }
+            : null!;
+        var reason = SessionReadiness.CheckCapture(settings);
+        Assert.Equal(blocked, reason is not null);
+        if (blocked) Assert.Contains("Audio page", reason);
+    }
+
     [Fact]
     public void Generation_status_follows_the_session_and_is_shared_by_page_and_overlay()
     {

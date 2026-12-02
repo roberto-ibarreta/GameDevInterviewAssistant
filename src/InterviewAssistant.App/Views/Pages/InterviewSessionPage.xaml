@@ -19,11 +19,31 @@
             <Border Style="{StaticResource WarningBanner}" Background="{DynamicResource App.DangerSoft}" BorderBrush="{DynamicResource App.Danger}"
                     Visibility="{Binding StartBlocker, Converter={StaticResource NotEmptyToVis}}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Open Transcription settings"
-                            Command="{Binding OpenTranscriptionSettingsCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{Binding StartBlockerFixLabel}"
+                            Command="{Binding FixStartBlockerCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
                     <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
                         <Run Text="Cannot start: " FontWeight="SemiBold" /><Run Text="{Binding StartBlocker, Mode=OneWay}" />
                     </TextBlock>
+                </DockPanel>
+            </Border>
+            <!-- Live problems (transcription stopped, no credits, AI failures): never only in the status log -->
+            <Border x:Name="SessionAlert" Visibility="{Binding State.HasAlert, Converter={StaticResource BoolToVis}}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource WarningBanner}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding State.AlertIsError}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource App.DangerSoft}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource App.Danger}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Warning24" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock Text="Session problem" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding State.AlertText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
                 </DockPanel>
             </Border>
             <Border Visibility="{Binding TranscriptionSummary, Converter={StaticResource NotEmptyToVis}}">

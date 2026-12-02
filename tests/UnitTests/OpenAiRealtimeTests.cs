@@ -307,6 +307,29 @@ public class OpenAiRealtimeProviderTests
         Assert.Equal(1, r.Connector.ConnectCount);
     }
 
+    [Theory(Timeout = 30000)]
+    // The message OpenAI actually sent on 2026-12-02 (from the user's log) and the documented quota error code.
+    [InlineData("""{"type":"conversation.item.input_audio_transcription.failed","item_id":"u1","error":{"type":"invalid_request_error","message":"You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/."}}""")]
+    [InlineData("""{"type":"error","error":{"type":"insufficient_quota","code":"insufficient_quota","message":"You exceeded your current quota, please check your plan and billing details."}}""")]
+    public async Task No_credits_is_fatal_with_an_actionable_message(string serverEvent)
+    {
+        var r = Start();
+        var c = await Connected(r);
+        c.Server(serverEvent);
+        var ex = await Assert.ThrowsAsync<TranscriptionFatalException>(() => r.Completion);
+        Assert.Contains("no credits", ex.Message);
+        Assert.Equal(1, r.Connector.ConnectCount);   // not retried: every utterance would fail the same way
+        Assert.Contains(r.Statuses, s => s.State == TranscriptionConnectionState.Failed && s.IsError && s.Message.Contains("Billing"));
+        Assert.Equal(0, r.Pool.Outstanding);
+    }
+
+    [Fact]
+    public void Ordinary_utterance_failures_are_not_billing_errors()
+    {
+        var e = OpenAiRealtimeProtocol.Parse("""{"type":"conversation.item.input_audio_transcription.failed","item_id":"c","error":{"code":"x","message":"could not decode"}}""")!;
+        Assert.False(OpenAiRealtimeProtocol.IsBillingError(e));
+    }
+
     [Fact(Timeout = 30000)]
     public async Task Server_close_reconnects_and_transcription_continues()
     {
