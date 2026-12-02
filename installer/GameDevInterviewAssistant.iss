@@ -1,7 +1,7 @@
 ; Inno Setup 6 script for GameDev Interview Assistant.
 ; Build with scripts\build-installer.ps1 (it runs scripts\publish.ps1 output through ISCC and passes the defines below).
-; STATUS: written against the Inno Setup 6 documentation; NOT yet compiled — Inno Setup was not installed on the
-; development PC (see docs/INSTALLATION_GUIDE.md and docs/RELEASE_READINESS_AUDIT.md).
+; STATUS: written against the Inno Setup 6 documentation; compiled by scripts\build-installer.ps1, locally or in
+; .github/workflows/release.yml (Inno Setup is not installed on the development PC).
 ;
 ; Design:
 ;  * Per-user install by default (no administrator rights): {localappdata}\Programs\GameDevInterviewAssistant.

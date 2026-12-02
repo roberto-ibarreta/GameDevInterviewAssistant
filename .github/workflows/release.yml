@@ -1,0 +1,113 @@
+name: Release
+
+# Builds, tests and packages GameDev Interview Assistant on a Windows runner.
+#  * Push a tag "v<version>" (must equal the version in Directory.Build.props, e.g. v0.9.0-beta.1)
+#    -> creates a DRAFT GitHub Release with the portable ZIP, installer, SHA256SUMS.txt and
+#       release-manifest.json attached. Review it, then press "Publish release".
+#  * Pushes to main that change packaging files, and manual runs (Actions tab -> Release -> Run workflow),
+#    do a dry run: same build and checks, files kept as a workflow artifact, no release.
+# Signing: not configured (no certificate). See the "Sign" step below and docs/INSTALLATION_GUIDE.md.
+
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/**'
+      - 'installer/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the draft release
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (dotnet msbuild src/InterviewAssistant.App/InterviewAssistant.App.csproj -getProperty:Version -nologo).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "prerelease=$($v.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+          if ('${{ github.ref_type }}' -eq 'tag' -and '${{ github.ref_name }}' -ne "v$v") {
+            Write-Error "Tag ${{ github.ref_name }} does not match the version in Directory.Build.props (v$v)."
+            exit 1
+          }
+
+      # Tests, self-contained publish, package audit, smoke test of the published and portable exe,
+      # portable ZIP, SHA256SUMS.txt, release-manifest.json.
+      - name: Test, publish and package
+        shell: powershell
+        run: scripts\publish.ps1
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) { Write-Host "Inno Setup present: $iscc"; exit 0 }
+          choco install innosetup --no-progress -y
+          if (-not (Test-Path $iscc)) { Write-Error "Inno Setup installation failed"; exit 1 }
+
+      # Compiles the installer, installs it silently into a temp folder, smoke-tests the installed app,
+      # uninstalls it, and refreshes SHA256SUMS.txt / release-manifest.json.
+      - name: Build and test installer
+        shell: powershell
+        run: scripts\build-installer.ps1 -TestInstall
+
+      # - name: Sign
+      #   Not configured: no code-signing certificate. When one exists (SignPath Foundation, Certum
+      #   open-source, Azure Trusted Signing, or an OV certificate), sign publish\win-x64\GameDevInterviewAssistant.exe
+      #   BEFORE packaging and the installer AFTER it, using repository secrets — never commit certificates.
+      #   Then set "signed": true in the manifest (scripts/publish.ps1).
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameDevInterviewAssistant-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/${{ steps.version.outputs.version }}/*.zip
+            artifacts/${{ steps.version.outputs.version }}/*-setup.exe
+            artifacts/${{ steps.version.outputs.version }}/SHA256SUMS.txt
+            artifacts/${{ steps.version.outputs.version }}/release-manifest.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create draft GitHub Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $dir = "artifacts/$v"
+          # Release notes = this version's CHANGELOG section + the unsigned / verification notice.
+          $log = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($log, "(?ms)^## \[$([regex]::Escape($v))\].*?(?=^## \[|\z)")
+          $notes = if ($m.Success) { $m.Value.Trim() } else { "See CHANGELOG.md." }
+          $notes += "`n`n---`n**Unsigned build.** Windows SmartScreen will warn; verify the download against SHA256SUMS.txt first. "
+          $notes += "Installation: docs/INSTALLATION_GUIDE.md. Known limitations: docs/RELEASE_READINESS_AUDIT.md."
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+          $files = @(Get-ChildItem $dir -File | Where-Object { $_.Name -like '*.zip' -or $_.Name -like '*-setup.exe' -or $_.Name -in 'SHA256SUMS.txt', 'release-manifest.json' } | ForEach-Object FullName)
+          $flags = @('--draft', '--title', "GameDev Interview Assistant $v", '--notes-file', 'release-notes.md', '--verify-tag')
+          if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $flags += '--prerelease' }
+          gh release create '${{ github.ref_name }}' @files @flags

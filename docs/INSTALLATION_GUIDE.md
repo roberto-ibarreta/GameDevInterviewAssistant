@@ -119,3 +119,22 @@ powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
 5. Writes the portable ZIP, `SHA256SUMS.txt` and `release-manifest.json` to `artifacts\<version>\`.
 
 The version is set once, in `Directory.Build.props` (`VersionPrefix` and `VersionSuffix`).
+
+### Releasing with GitHub Actions
+
+`.github/workflows/release.yml` runs the same scripts on a GitHub-hosted Windows runner:
+
+1. Set the version in `Directory.Build.props` and add its section to `CHANGELOG.md`.
+2. Push a matching tag, for example `git tag v0.9.0-beta.1 && git push origin v0.9.0-beta.1`.
+3. The workflow then:
+   - runs the tests;
+   - publishes the app and builds the portable ZIP;
+   - installs Inno Setup if the runner lacks it, then builds and test-installs the installer;
+   - creates a **draft** GitHub Release with the ZIP, installer, `SHA256SUMS.txt` and `release-manifest.json`,
+     using the CHANGELOG section as its notes.
+4. Review the draft on GitHub, then publish it. Prerelease versions are marked as prereleases.
+
+Changes to `scripts/`, `installer/` or the workflow trigger a dry run on `main`: the same build and checks run,
+the files are uploaded as a workflow artifact, and no release is created. You can also start a run from
+**Actions → Release → Run workflow**. Signing is not configured yet; see the commented "Sign" step in the
+workflow.
