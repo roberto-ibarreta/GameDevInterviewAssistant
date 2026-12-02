@@ -112,6 +112,10 @@ Design and development: [ARCHITECTURE.md](ARCHITECTURE.md) · [IMPLEMENTATION_PL
 [Knowledge base architecture](docs/KNOWLEDGE_BASE.md) · [Retrieval evaluation](docs/KNOWLEDGE_RETRIEVAL_EVALUATION.md) ·
 [Candidate and job profiles](docs/CANDIDATE_AND_JOB_PROFILES.md) · [Mock interviews (technical)](docs/MOCK_INTERVIEWS.md)
 
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party components keep their own licenses (below).
+
 ## Third-party components
 
 Full list with versions and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

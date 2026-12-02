@@ -112,7 +112,7 @@ $portable = Join-Path $out "portable\GameDevInterviewAssistant"
 New-Item -ItemType Directory -Force $portable | Out-Null
 Copy-Item "$publishDir\*" $portable -Recurse
 Set-Content -Path (Join-Path $portable 'portable.marker') -Encoding UTF8 -Value 'This file makes GameDev Interview Assistant keep its data in the Data folder next to the app. Delete it to use %LocalAppData%\GameDevInterviewAssistant instead.'
-Copy-Item THIRD_PARTY_NOTICES.md, CHANGELOG.md $portable
+Copy-Item LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md $portable
 @"
 GameDev Interview Assistant $version (portable, $Runtime)
 $(if ($isPrerelease) { "PRERELEASE build for beta testing.`r`n" })
