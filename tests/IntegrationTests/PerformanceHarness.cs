@@ -124,7 +124,16 @@ internal sealed class IntegrationSettings(AppSettings settings) : ISettingsServi
     }
 }
 
+/// <summary>
+/// The memory assertions read <see cref="GC.GetTotalMemory(bool)"/>, which counts the whole test process: classes
+/// running in parallel inflated it (30 MB "growth" on a GitHub runner for the 0.9.0-beta.2 tag build, 0 MB when run
+/// alone). This collection runs after all parallel tests, by itself.
+/// </summary>
+[CollectionDefinition(nameof(MemorySensitive), DisableParallelization = true)]
+public sealed class MemorySensitive;
+
 /// <summary>Always-on stability checks with a compressed 60-minute-equivalent session (runs in seconds).</summary>
+[Collection(nameof(MemorySensitive))]
 public class LongSessionStabilityTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gdia-long-" + Guid.NewGuid().ToString("N"));
