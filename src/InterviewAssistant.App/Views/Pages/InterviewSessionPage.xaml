@@ -1,0 +1,298 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.InterviewSessionPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             xmlns:state="clr-namespace:InterviewAssistant.App.State"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:InterviewSessionViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Notices -->
+        <StackPanel Grid.Row="0">
+            <Border Style="{StaticResource WarningBanner}" Background="{DynamicResource App.DangerSoft}" BorderBrush="{DynamicResource App.Danger}"
+                    Visibility="{Binding StartBlocker, Converter={StaticResource NotEmptyToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Open Transcription settings"
+                            Command="{Binding OpenTranscriptionSettingsCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                        <Run Text="Cannot start: " FontWeight="SemiBold" /><Run Text="{Binding StartBlocker, Mode=OneWay}" />
+                    </TextBlock>
+                </DockPanel>
+            </Border>
+            <Border Visibility="{Binding TranscriptionSummary, Converter={StaticResource NotEmptyToVis}}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource InfoBanner}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMockTranscription}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource App.WarningSoft}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource App.Warning}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding TranscriptionSummary}" TextWrapping="Wrap" />
+            </Border>
+            <Border Style="{StaticResource WarningBanner}" Visibility="{Binding ProviderWarning, Converter={StaticResource NotEmptyToVis}}">
+                <TextBlock Text="{Binding ProviderWarning}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <!-- Setup and controls -->
+        <Border Grid.Row="1" Style="{StaticResource PageCard}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                    <Grid IsEnabled="{Binding CanEditSetup}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="300" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" MaxWidth="320" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox Text="{Binding SessionName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Session name (optional)"
+                                    Icon="{ui:SymbolIcon Rename24}" />
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding Kinds}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Kind}" />
+                    </Grid>
+                    <CheckBox Margin="0,12,0,0" IsChecked="{Binding ConsentConfirmed}" IsEnabled="{Binding CanEditSetup}"
+                              Content="Everyone in this conversation has consented to it being recorded and transcribed." />
+                    <CheckBox Margin="0,4,0,0" IsChecked="{Binding ExternalAudioConfirmed}" IsEnabled="{Binding CanEditSetup}"
+                              Visibility="{Binding RequiresExternalConfirmation, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding ExternalConfirmationText}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <WrapPanel Margin="0,8,0,0">
+                        <ui:ToggleSwitch IsChecked="{Binding AiAuthorized}" Content="AI assistance is authorized for this session" Margin="0,4,28,0" />
+                        <ui:ToggleSwitch IsChecked="{Binding TranscriptionOnly}" Content="Transcription only (no answers)" Margin="0,4,0,0" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <Border Grid.Column="1" Style="{StaticResource InsetPanel}" Padding="14,12" VerticalAlignment="Center">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding State.Elapsed}" FontSize="20" FontWeight="SemiBold"
+                                       FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource App.Text}" Margin="16,0,0,0" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="9" Height="9" Margin="0,0,8,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource App.TextMuted}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State.IsRunning}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource App.Danger}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding State.RecordingStatus}" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:Button Content="Start" Appearance="Primary" Command="{Binding StartCommand}" Icon="{ui:SymbolIcon Play24}" Margin="0,0,6,0" />
+                            <ui:Button Content="{Binding PauseResumeLabel}" Command="{Binding PauseResumeCommand}" Icon="{ui:SymbolIcon Pause24}" Margin="0,0,6,0" />
+                            <ui:Button Content="Stop" Appearance="Danger" Command="{Binding StopCommand}" Icon="{ui:SymbolIcon Stop24}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Style="{StaticResource GhostButton}" Command="{Binding ToggleOverlayCommand}" Margin="0,0,6,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="WindowNew24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Overlay" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Command="{Binding TogglePrivacyCommand}"
+                                    ToolTip="Hide private suggestions while you share your screen">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="EyeOff24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Privacy mode" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Live content -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="6*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Transcript -->
+            <Border Grid.Column="0" Style="{StaticResource PageCard}" Margin="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{DynamicResource App.DangerSoft}"
+                                TextElement.Foreground="{DynamicResource App.Danger}"
+                                Visibility="{Binding State.IsRunning, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="● LIVE" />
+                        </Border>
+                        <TextBlock Text="Live transcript" Style="{StaticResource SectionHeader}" Margin="0" />
+                    </DockPanel>
+                    <UniformGrid DockPanel.Dock="Top" Columns="2" Margin="0,0,0,4">
+                        <ContentPresenter Content="{Binding Monitor.Interviewer}" ContentTemplate="{StaticResource ChannelMeterTemplate}" Margin="0,0,12,0" />
+                        <ContentPresenter Content="{Binding Monitor.Candidate}" ContentTemplate="{StaticResource ChannelMeterTemplate}" />
+                    </UniformGrid>
+                    <Border DockPanel.Dock="Bottom" Margin="0,10,0,0" CornerRadius="10" Padding="4"
+                            Background="{DynamicResource App.SurfaceRaised}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Ask" Appearance="Primary" Command="{Binding AskCommand}"
+                                       Icon="{ui:SymbolIcon Send24}" Margin="6,0,0,0" />
+                            <ui:TextBox Text="{Binding ManualQuestion, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0"
+                                        Background="Transparent" PlaceholderText="Type a practice question and press Enter"
+                                        ToolTip="Subject to the same authorization rules as live questions">
+                                <ui:TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding AskCommand}" />
+                                </ui:TextBox.InputBindings>
+                            </ui:TextBox>
+                        </DockPanel>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                        <Grid>
+                            <TextBlock Text="The transcript appears here once the session starts." Style="{StaticResource Hint}"
+                                       Visibility="{Binding State.Transcript.Count, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+                            <ItemsControl ItemsSource="{Binding State.Transcript}"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                          ScrollViewer.CanContentScroll="True">
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type state:TranscriptLineViewModel}">
+                                        <Grid Margin="0,6,8,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Timestamp}" FontSize="11" Margin="0,3,0,0" FontFamily="{StaticResource MonoFont}"
+                                                       Foreground="{DynamicResource App.TextMuted}" />
+                                            <StackPanel Grid.Column="1">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                    <Border Padding="7,1" CornerRadius="5">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource App.CandidateSoft}" />
+                                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource App.Candidate}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsInterviewer}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource App.InterviewerSoft}" />
+                                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource App.Interviewer}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding Speaker, Converter={StaticResource Upper}}" FontSize="10" FontWeight="SemiBold" />
+                                                    </Border>
+                                                    <TextBlock Text="partial" FontSize="11" FontStyle="Italic" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource App.TextMuted}"
+                                                               Visibility="{Binding IsFinal, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Style="{StaticResource Body}" LineHeight="20"
+                                                           FontFamily="{StaticResource ChineseFont}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- Suggestions -->
+            <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <DockPanel Margin="0,0,0,10">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="9,3"
+                                    Visibility="{Binding State.ProviderStatus, Converter={StaticResource NotEmptyToVis}}">
+                                <TextBlock Text="{Binding State.ProviderStatus}" FontSize="11.5" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Sparkle24" FontSize="17" Foreground="{DynamicResource App.Accent}" Margin="0,0,8,0" />
+                                <TextBlock Text="Coaching suggestions" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <Border Style="{StaticResource Pill}" Margin="10,0,0,0" ToolTip="Generation status (shared with the overlay)">
+                                    <TextBlock Text="{Binding State.GenerationText, Converter={StaticResource Upper}}" />
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding AnswerLanguages}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding AnswerLanguage}" ToolTip="Answer language (applies to the next answer)" />
+                            <ComboBox Grid.Column="2" ItemsSource="{Binding ResponseLengths}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding ResponseLength}" ToolTip="Response length (applies to the next answer)" />
+                            <Button Grid.Column="3" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding CancelGenerationCommand}"
+                                    ToolTip="Stop the answer that is being generated">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="13" Margin="0,0,5,0" />
+                                    <TextBlock Text="Cancel" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{Binding AnswerRecipient}" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                   Visibility="{Binding AnswerRecipient, Converter={StaticResource NotEmptyToVis}}" />
+                        <Border Style="{StaticResource WarningBanner}" Visibility="{Binding State.PrivacyMode, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Private content hidden: presentation privacy mode is on." TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding State.PrivacyMode, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                        <StackPanel Margin="0,0,6,0">
+                            <Border Style="{StaticResource InsetPanel}" Padding="16,22"
+                                    Visibility="{Binding State.Answers.Count, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="ChatSparkle24" FontSize="28" Foreground="{DynamicResource App.TextMuted}" />
+                                    <TextBlock Text="Suggestions appear here when the interviewer asks a question and AI assistance is authorized."
+                                               Style="{StaticResource Hint}" TextAlignment="Center" MaxWidth="340" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding State.Answers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource AnswerTemplate}" Margin="0,0,0,12" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding State.StatusLog.Count, Converter={StaticResource NotEmptyToVis}}">
+                                <TextBlock Text="STATUS LOG" Style="{StaticResource SectionLabel}" Margin="2,6,0,4" />
+                                <ItemsControl ItemsSource="{Binding State.StatusLog}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Style="{StaticResource Hint}" Margin="0,1,0,0" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,159 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.JobProfilesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:JobProfilesViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource PageCard}" Margin="0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Job profiles" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+                <ui:TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search jobs" Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"><Run Text="Active: " /><Run Text="{Binding ActiveJobName, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <ui:Button Content="New" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewJobCommand}" Margin="0,0,6,0" />
+                        <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteCommand}" />
+                    </StackPanel>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,3">
+                                <TextBlock Text="{Binding PositionTitle}" FontWeight="SemiBold" Style="{StaticResource Body}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0"><Run Text="{Binding CompanyName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Seniority, Mode=OneWay}" /></TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="2">
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}">
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" />
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Text="Create a job profile to get started." Style="{StaticResource Hint}"
+                       Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+            <TabControl Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVis}}">
+                <TabItem Header="Job">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,8,14,8" MaxWidth="900" HorizontalAlignment="Left">
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Position title" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" /><TextBox Text="{Binding PositionTitle, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Company" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" /><TextBox Text="{Binding CompanyName, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Seniority" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" /><TextBox Text="{Binding Seniority, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Engine" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Engines}" SelectedItem="{Binding Engine}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Engine version" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding EngineVersion, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Networking technology" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding NetworkingTechnology, UpdateSourceTrigger=PropertyChanged}" ToolTip="e.g. Mirror, FishNet, Netcode for GameObjects, Photon Fusion, Godot MultiplayerAPI" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Interview format" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding InterviewFormat, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Interview language" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding InterviewLanguage}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Duration (minutes)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Compare with candidate profile" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding CandidateOptions}" SelectedItem="{Binding CandidateProfile}" DisplayMemberPath="Label" Width="320" HorizontalAlignment="Left" />
+                            <DockPanel Margin="0,14,0,4">
+                                <ui:Button DockPanel.Dock="Right" Content="Import from file…" Command="{Binding ImportDescriptionCommand}" />
+                                <TextBlock Text="Job description (paste it here)" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Bottom" />
+                            </DockPanel>
+                            <TextBox Text="{Binding JobDescription, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Text="Responsibilities" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Responsibilities, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto" />
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Company notes" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding CompanyNotes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" /></StackPanel>
+                                <StackPanel><TextBlock Text="Preparation notes" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PreparationNotes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" /></StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Knowledge collections for this job (none selected = all enabled collections)" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding Collections}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,14,4" /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Style="{StaticResource ButtonRow}">
+                                <ui:Button Content="Save" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCommand}" Margin="0,0,8,0" />
+                                <ui:Button Content="Use for live sessions" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding SetActiveCommand}"
+                                           Visibility="{Binding IsSelectedActive, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                                <ui:Button Content="Stop using for live sessions" Command="{Binding SetActiveCommand}"
+                                           Visibility="{Binding IsSelectedActive, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Requirements">
+                    <DockPanel Margin="4,8,4,4">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <ui:Button Content="Extract requirements" Appearance="Primary" Icon="{ui:SymbolIcon TextBulletListLtr24}" Command="{Binding ExtractRequirementsCommand}" Margin="0,0,8,0"
+                                       ToolTip="Runs locally on the job description." />
+                            <ui:Button Content="Extract with AI…" Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding ExtractRequirementsWithAiCommand}"
+                                       ToolTip="Sends the job description to your AI provider after confirmation (requires 'Allow AI extraction')." />
+                        </StackPanel>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding RequirementCategories}" SelectedItem="{Binding NewRequirementCategory}" Width="170" Margin="0,0,8,0" />
+                            <ui:Button DockPanel.Dock="Right" Content="Add" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddRequirementCommand}" Margin="8,0,0,0" />
+                            <ui:TextBox Text="{Binding NewRequirementText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Add a requirement" />
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Requirements}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource InsetPanel}" Margin="0,0,10,6" Padding="10,8">
+                                            <DockPanel>
+                                                <ComboBox DockPanel.Dock="Left" Width="160" Margin="0,0,8,0" SelectedItem="{Binding Category}"
+                                                          ItemsSource="{Binding DataContext.RequirementCategories, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Border Style="{StaticResource Chip}" Margin="6,0,0,0" VerticalAlignment="Center"><TextBlock Text="{Binding Status}" /></Border>
+                                                    <ui:Button Content="Save" Margin="6,0,0,0" Command="{Binding DataContext.SaveRequirementEditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                    <ui:Button Content="Approve" Appearance="Success" Margin="6,0,0,0" Command="{Binding DataContext.ApproveRequirementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                    <ui:Button Content="Reject" Margin="6,0,0,0" Command="{Binding DataContext.RejectRequirementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                    <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="6,0,0,0" ToolTip="Delete" Command="{Binding DataContext.DeleteRequirementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem Header="Comparison">
+                    <DockPanel Margin="4,8,4,4">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <ui:Button DockPanel.Dock="Right" Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding CompareCommand}" />
+                            <TextBlock Text="{Binding ComparisonSummary}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Matches}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource InsetPanel}" Margin="0,0,10,6" Padding="10,8">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Border Style="{StaticResource Pill}" DockPanel.Dock="Left" Margin="0,0,8,0"><TextBlock Text="{Binding Strength, Converter={StaticResource Upper}}" /></Border>
+                                                    <TextBlock Text="{Binding Requirement}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Evidence, StringFormat='Evidence: {0}'}" Style="{StaticResource Hint}" TextWrapping="Wrap" Visibility="{Binding Evidence, Converter={StaticResource NotEmptyToVis}}" />
+                                                <TextBlock Text="{Binding NeedsConfirmation, StringFormat='Needs your confirmation: {0}'}" Style="{StaticResource WarningText}" TextWrapping="Wrap" Visibility="{Binding NeedsConfirmation, Converter={StaticResource NotEmptyToVis}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+    </Grid>
+</UserControl>

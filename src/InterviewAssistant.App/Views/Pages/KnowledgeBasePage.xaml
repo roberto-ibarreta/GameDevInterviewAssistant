@@ -1,0 +1,192 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.KnowledgeBasePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:KnowledgeBaseViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Collections -->
+        <Border Style="{StaticResource PageCard}" Margin="0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Collections" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
+                <TextBlock DockPanel.Dock="Top" Text="Only enabled collections are searched." Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding Totals}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewCollectionCommand}" Margin="6,0,0,0" ToolTip="Create collection" />
+                        <ui:TextBox Text="{Binding NewCollectionName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="New collection name" />
+                    </DockPanel>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}" BorderThickness="0" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,3">
+                                <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" ToolTip="Enabled for retrieval" Margin="6,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource Body}" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0" TextWrapping="Wrap"><Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Summary, Mode=OneWay}" /></TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="2">
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" />
+                    <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding Progress}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}">
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+            </Border>
+
+            <TabControl>
+                <TabItem Header="Documents">
+                    <Grid Margin="4,8,4,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="320" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <ui:Button Content="Import files" Appearance="Primary" Icon="{ui:SymbolIcon DocumentArrowUp20}" Command="{Binding ImportFilesCommand}" Margin="0,0,6,6" />
+                                <ui:Button Content="Import folder" Icon="{ui:SymbolIcon FolderArrowUp24}" Command="{Binding ImportFolderCommand}" Margin="0,0,6,6" />
+                                <ui:Button Content="Re-index" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReindexCommand}" Margin="0,0,6,6" ToolTip="Re-import files that changed on disk; unchanged files are skipped." />
+                                <ui:Button Content="Rebuild" Command="{Binding RebuildCommand}" Margin="0,0,6,6" ToolTip="Re-chunk every document from its stored text (after changing chunk sizes or terminology)." />
+                                <ui:Button Content="Delete document" Command="{Binding DeleteDocumentCommand}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <ui:TextBox DockPanel.Dock="Top" Text="{Binding DocumentFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter documents" Icon="{ui:SymbolIcon Filter24}" Margin="0,0,0,8" />
+                            <ListBox ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" BorderThickness="0" Background="Transparent">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0"><Run Text="{Binding Status, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SourceType, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ChunkCount, Mode=OneWay}" /><Run Text=" chunks" /></TextBlock>
+                                            <TextBlock Text="{Binding Warnings}" Style="{StaticResource WarningText}" TextTrimming="CharacterEllipsis" Visibility="{Binding Warnings, Converter={StaticResource NotEmptyToVis}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Text="Select a document to inspect its metadata and chunks." Style="{StaticResource Hint}"
+                                       Visibility="{Binding SelectedDocument, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+                            <Border DockPanel.Dock="Top" Style="{StaticResource InsetPanel}" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding DocumentInfo, Converter={StaticResource NotEmptyToVis}}">
+                                <TextBlock Text="{Binding DocumentInfo}" Style="{StaticResource Body}" FontSize="12" TextWrapping="Wrap" FontFamily="{StaticResource ChineseFont}" />
+                            </Border>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Chunks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource InsetPanel}" Margin="0,0,10,6" Padding="10,8">
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource Hint}" Margin="0"><Run Text="{Binding Location, Mode=OneWay}" /><Run Text=" · ~" /><Run Text="{Binding Tokens, Mode=OneWay}" /><Run Text=" tokens · " /><Run Text="{Binding Heading, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                                                    <TextBlock Text="{Binding Text}" Style="{StaticResource Body}" FontSize="12" TextWrapping="Wrap" FontFamily="{StaticResource ChineseFont}" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Collection settings">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,8,14,8" MaxWidth="760" HorizontalAlignment="Left">
+                            <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Text="{Binding CollectionName, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditCollection}" />
+                            <TextBlock Text="Description" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding CollectionDescription, UpdateSourceTrigger=PropertyChanged}" />
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Engine" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding CollectionEngine}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Framework" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding CollectionFramework, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Default trust of new documents" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding TrustLevels}" SelectedItem="{Binding CollectionTrust}" /></StackPanel>
+                            </UniformGrid>
+                            <StackPanel Style="{StaticResource ButtonRow}">
+                                <ui:Button Content="Save collection" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCollectionCommand}" Margin="0,0,8,0" />
+                                <ui:Button Content="Delete collection" Appearance="Danger" Command="{Binding DeleteCollectionCommand}" IsEnabled="{Binding CanEditCollection}" />
+                            </StackPanel>
+
+                            <TextBlock Text="Metadata for the next import" Style="{StaticResource SectionHeader}" Margin="0,22,0,4" />
+                            <TextBlock Text="Optional. Applied to every file of the next import (Markdown front matter can also set them)." Style="{StaticResource Hint}" Margin="0,0,0,4" />
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Version (e.g. Unity 6, Godot 4.3)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ImportVersion, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="License" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ImportLicense, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Source URL (not fetched)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ImportSourceUrl, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                            </UniformGrid>
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0">
+                                <Run Text="Supported formats: " /><Run Text="{Binding SupportedFormats, Mode=OneWay}" />
+                                <Run Text=". Imported files are read only, never executed; links are not followed; secrets are redacted; text that tries to instruct the AI is flagged and treated as data." />
+                            </TextBlock>
+
+                            <TextBlock Text="Paste notes" Style="{StaticResource SectionHeader}" Margin="0,22,0,4" />
+                            <ui:TextBox Text="{Binding PasteTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Title" Margin="0,0,0,6" />
+                            <TextBox Text="{Binding PasteText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" VerticalScrollBarVisibility="Auto" />
+                            <StackPanel Style="{StaticResource ButtonRow}">
+                                <ui:Button Content="Add to collection" Command="{Binding ImportPastedCommand}" />
+                            </StackPanel>
+
+                            <TextBlock Text="Embeddings (optional semantic retrieval)" Style="{StaticResource SectionHeader}" Margin="0,22,0,4" />
+                            <TextBlock Text="{Binding EmbeddingStatus}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                            <StackPanel Style="{StaticResource ButtonRow}">
+                                <ui:Button Content="Compute missing embeddings" Command="{Binding ComputeEmbeddingsCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Search test">
+                    <DockPanel Margin="4,8,4,4">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <ui:Button DockPanel.Dock="Right" Content="Search" Appearance="Primary" Command="{Binding SearchCommand}" Margin="8,0,0,0" />
+                            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Modes}" SelectedItem="{Binding SearchMode}" Width="110" Margin="8,0,0,0" />
+                            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SearchEngine}" Width="100" Margin="8,0,0,0" ToolTip="Target engine (as from a job profile)" />
+                            <ui:TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ask a question in English or Mandarin" Icon="{ui:SymbolIcon Search24}">
+                                <ui:TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding SearchCommand}" /></ui:TextBox.InputBindings>
+                            </ui:TextBox>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding SearchResults}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource InsetPanel}" Margin="0,0,10,8" Padding="12,10">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Border Style="{StaticResource Pill}" DockPanel.Dock="Left" Margin="0,0,8,0"><TextBlock Text="{Binding Citation}" /></Border>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Score, StringFormat='score {0}'}" Style="{StaticResource Hint}" Margin="8,0,0,0" />
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontWeight="SemiBold" FontFamily="{StaticResource ChineseFont}" TextWrapping="Wrap" />
+                                                </DockPanel>
+                                                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" TextWrapping="Wrap">
+                                                    <Run Text="{Binding Collection, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Location, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Trust, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Version, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Reasons}" Style="{StaticResource Hint}" FontStyle="Italic" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource Body}" FontSize="12" TextWrapping="Wrap" FontFamily="{StaticResource ChineseFont}" Margin="0,6,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+    </Grid>
+</UserControl>

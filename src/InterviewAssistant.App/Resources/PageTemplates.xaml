@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+                    xmlns:pages="clr-namespace:InterviewAssistant.App.Views.Pages">
+    <!-- ViewModel-first navigation: each page view model resolves to its view here. -->
+    <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><pages:DashboardPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:InterviewSessionViewModel}"><pages:InterviewSessionPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:MockInterviewViewModel}"><pages:MockInterviewPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:InterviewPreparationViewModel}"><pages:InterviewPreparationPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:KnowledgeBaseViewModel}"><pages:KnowledgeBasePage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:KnowledgeSettingsViewModel}"><pages:KnowledgeSettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:JobProfilesViewModel}"><pages:JobProfilesPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SessionHistoryViewModel}"><pages:SessionHistoryPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AiProvidersViewModel}"><pages:AiProvidersPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AudioSettingsViewModel}"><pages:AudioSettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TranscriptionSettingsViewModel}"><pages:TranscriptionSettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LanguageSettingsViewModel}"><pages:LanguageSettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PromptEditorViewModel}"><pages:PromptEditorPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CandidateProfileViewModel}"><pages:CandidateProfilePage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:OverlaySettingsViewModel}"><pages:OverlaySettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PrivacySettingsViewModel}"><pages:PrivacySettingsPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}"><pages:DiagnosticsPage /></DataTemplate>
+</ResourceDictionary>

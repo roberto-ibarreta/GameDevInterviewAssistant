@@ -1,0 +1,318 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.PromptEditorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+             xmlns:beh="clr-namespace:InterviewAssistant.App.Views.Behaviors"
+             xmlns:prompting="clr-namespace:InterviewAssistant.Core.Prompting;assembly=InterviewAssistant.Core"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PromptEditorViewModel}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DiffLineTemplate" DataType="{x:Type prompting:DiffLine}">
+            <Border Padding="6,1" CornerRadius="3">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Kind}" Value="Added">
+                                <Setter Property="Background" Value="{DynamicResource App.SuccessSoft}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Removed">
+                                <Setter Property="Background" Value="{DynamicResource App.DangerSoft}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource App.Text}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Text, StringFormat='  {0}'}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="Added">
+                                    <Setter Property="Text" Value="{Binding Text, StringFormat='+ {0}'}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="Removed">
+                                    <Setter Property="Text" Value="{Binding Text, StringFormat='- {0}'}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource InfoBanner}" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" MinWidth="380" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="430" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Profiles and versions -->
+            <Border Style="{StaticResource PageCard}" Margin="0">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Button Style="{StaticResource GhostButton}" Content="New" Command="{Binding NewCommand}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource GhostButton}" Content="Duplicate" Command="{Binding DuplicateCommand}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource GhostButton}" Content="Import…" Command="{Binding ImportCommand}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource GhostButton}" Content="Export…" Command="{Binding ExportCommand}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource GhostButton}" Content="Restore built-ins" Command="{Binding RestoreBuiltInsCommand}" Margin="0,0,4,4"
+                                ToolTip="Add back built-in profiles you deleted; existing profiles are not changed" />
+                    </WrapPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock Text="VERSION HISTORY" Style="{StaticResource SectionLabel}" Margin="2,10,0,4" />
+                        <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" Height="150">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,1">
+                                        <TextBlock Style="{StaticResource Body}" FontSize="12">
+                                            <Run Text="v" /><Run Text="{Binding Version, Mode=OneWay}" />
+                                            <Run Text=" · " /><Run Text="{Binding SavedUtc, Converter={StaticResource LocalTime}, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource Hint}" Margin="0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                                   Visibility="{Binding Note, Converter={StaticResource NotEmptyToVis}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel>
+                            <Button Style="{StaticResource GhostButton}" Content="Load into editor" Command="{Binding LoadVersionCommand}" Margin="0,4,4,0" />
+                            <Button Style="{StaticResource GhostButton}" Content="Restore" Command="{Binding RestoreVersionCommand}" Margin="0,4,0,0" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0">
+                                        <Run Text="v" /><Run Text="{Binding CurrentVersion, Mode=OneWay}" />
+                                        <Run Text=" · " /><Run Text="{Binding UpdatedUtc, Converter={StaticResource LocalTime}, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Editor -->
+            <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Rename" Command="{Binding RenameCommand}" Margin="6,0,0,0" />
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Margin="6,0,0,0" Background="{DynamicResource App.SuccessSoft}"
+                                    TextElement.Foreground="{DynamicResource App.Success}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="ACTIVE" />
+                            </Border>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Margin="6,0,0,0" Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="BUILT-IN" />
+                            </Border>
+                            <ui:TextBox PlaceholderText="Profile name" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox PlaceholderText="Role, e.g. Unity Developer" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" ToolTip="{}{{role}}" />
+                            <ui:TextBox Grid.Column="2" PlaceholderText="Seniority, e.g. Mid-level" Text="{Binding Seniority, UpdateSourceTrigger=PropertyChanged}" ToolTip="{}{{seniority}}" />
+                        </Grid>
+                        <ui:TextBox PlaceholderText="Job description (optional, treated as untrusted reference text)" Text="{Binding JobDescription, UpdateSourceTrigger=PropertyChanged}"
+                                    AcceptsReturn="True" TextWrapping="Wrap" Height="56" VerticalScrollBarVisibility="Auto" Margin="0,6,0,6" />
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Left" Text="Insert variable" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Variables}" SelectedItem="{Binding VariableToInsert}" ToolTip="Inserts the placeholder at the cursor">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Placeholder}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" />
+                                            <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource App.TextMuted}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border Style="{StaticResource InsetPanel}" Padding="10,6" Margin="0,6,0,0">
+                            <StackPanel>
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding ValidationSummary}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                                            <Setter Property="Foreground" Value="{DynamicResource App.Success}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasErrors}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Issues}" MaxHeight="72">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource App.TextSecondary}">
+                                                <Run Text="{Binding Severity, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " />
+                                                <Run Text="{Binding Message, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <ui:TextBox PlaceholderText="Version note (optional)" Text="{Binding VersionNote, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <ui:Button Content="Save version" Appearance="Primary" Command="{Binding SaveVersionCommand}" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,6" />
+                            <ui:Button Content="Use for live answers" Command="{Binding ActivateCommand}" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="0,0,6,6" />
+                            <ui:Button Content="Restore default" Command="{Binding RestoreDefaultCommand}" Icon="{ui:SymbolIcon ArrowReset24}" Margin="0,0,6,6"
+                                       ToolTip="Load this profile's built-in original (or the application default) into the editor" />
+                            <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteCommand}" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                        <TextBlock Text="Unsaved changes" Style="{StaticResource WarningText}" Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource App.Border}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource App.SurfaceRaised}" Padding="2">
+                        <avalon:TextEditor x:Name="Editor" beh:TemplateEditorBehavior.BoundText="{Binding Template, Mode=TwoWay}"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="12.5" WordWrap="True" ShowLineNumbers="True"
+                                           Background="Transparent" Foreground="{DynamicResource App.Text}" LineNumbersForeground="{DynamicResource App.TextMuted}"
+                                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6" />
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- Playground, comparison, reference -->
+            <Border Grid.Column="4" Style="{StaticResource PageCard}" Margin="0" Padding="10,8">
+                <TabControl Background="Transparent" BorderThickness="0">
+                    <TabItem Header="Playground">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="4,8,12,0">
+                                <TextBlock Text="Sample questions" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding SampleQuestionTexts}" SelectedItem="{Binding SelectedSample}" ToolTip="Pick a sample question" />
+                                <ui:TextBox Text="{Binding SampleQuestion, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"
+                                            PlaceholderText="Question to test" Margin="0,6,0,0" MinHeight="54" />
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ComboBox ItemsSource="{Binding PlaygroundProviders}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding PlaygroundProviderId}" ToolTip="AI provider" />
+                                    <ui:TextBox Grid.Column="2" PlaceholderText="Model (provider default)" Text="{Binding ModelOverride, UpdateSourceTrigger=PropertyChanged}" />
+                                    <ComboBox Grid.Row="1" Margin="0,6,0,0" ItemsSource="{Binding Domains}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding TechnicalDomain}" ToolTip="Technical domain" />
+                                    <ComboBox Grid.Row="1" Grid.Column="2" Margin="0,6,0,0" ItemsSource="{Binding Languages}" DisplayMemberPath="Label"
+                                              SelectedValuePath="Value" SelectedValue="{Binding PlaygroundLanguage}" ToolTip="Answer language" />
+                                    <ComboBox Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Styles}" DisplayMemberPath="Label"
+                                              SelectedValuePath="Value" SelectedValue="{Binding PlaygroundStyle}" ToolTip="Response style" />
+                                    <ComboBox Grid.Row="2" Grid.Column="2" Margin="0,6,0,0" ItemsSource="{Binding Lengths}" DisplayMemberPath="Label"
+                                              SelectedValuePath="Value" SelectedValue="{Binding PlaygroundLength}" ToolTip="Response length" />
+                                    <ComboBox Grid.Row="3" Margin="0,6,0,0" ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
+                                              SelectedValuePath="Value" SelectedValue="{Binding PlaygroundOrder}" ToolTip="Display order" />
+                                    <ComboBox Grid.Row="3" Grid.Column="2" Margin="0,6,0,0" ItemsSource="{Binding PinyinFormats}" DisplayMemberPath="Label"
+                                              SelectedValuePath="Value" SelectedValue="{Binding PlaygroundPinyin}" ToolTip="Pinyin format" />
+                                </Grid>
+                                <ui:ToggleSwitch IsChecked="{Binding PlaygroundShowPinyin}" Content="Show Pinyin" Margin="0,8,0,0" />
+                                <ui:TextBox PlaceholderText="Candidate experience for this test (optional; replaces the verified experience, never saved)"
+                                            Text="{Binding CandidateExperience, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="44" Margin="0,8,0,0" />
+                                <ui:TextBox PlaceholderText="Previous conversation (optional), one turn per line: Interviewer: … / Candidate: …"
+                                            Text="{Binding PreviousConversation, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="64" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding TestNotice}" Style="{StaticResource Hint}" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <ui:Button Content="Run test" Appearance="Primary" Command="{Binding RunTestCommand}" Icon="{ui:SymbolIcon Play24}" Margin="0,0,6,6"
+                                               Visibility="{Binding Testing, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                                    <ui:Button Content="Cancel" Command="{Binding RunTestCommand}" Icon="{ui:SymbolIcon Dismiss24}" Margin="0,0,6,6"
+                                               Visibility="{Binding Testing, Converter={StaticResource BoolToVis}}" />
+                                    <ui:Button Content="Show composed prompt" Command="{Binding PreviewCommand}" Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,6" />
+                                </WrapPanel>
+                                <TextBlock Text="Compare with (B)" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Content="Run A / B" Command="{Binding RunCompareCommand}" Margin="6,0,0,0"
+                                               ToolTip="Runs the editor text (A) and the chosen version (B) one after the other" />
+                                    <ComboBox ItemsSource="{Binding TemplateSources}" DisplayMemberPath="Label" SelectedItem="{Binding CompareWithB}" ToolTip="Prompt B to compare against" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding PlaygroundStatus}" Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                           Visibility="{Binding PlaygroundStatus, Converter={StaticResource NotEmptyToVis}}" />
+                                <Border Margin="0,8,0,0" Visibility="{Binding TestAnswer, Converter={StaticResource NotEmptyToVis}}">
+                                    <ContentPresenter Content="{Binding TestAnswer}" ContentTemplate="{StaticResource AnswerTemplate}" />
+                                </Border>
+                                <Border Margin="0,8,0,0" Visibility="{Binding TestAnswerB, Converter={StaticResource NotEmptyToVis}}">
+                                    <ContentPresenter Content="{Binding TestAnswerB}" ContentTemplate="{StaticResource AnswerTemplate}" />
+                                </Border>
+                                <TextBox Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                         Margin="0,8,0,0" MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                                         Visibility="{Binding PreviewText, Converter={StaticResource NotEmptyToVis}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Compare versions">
+                        <DockPanel Margin="4,8,4,0">
+                            <StackPanel DockPanel.Dock="Top">
+                                <TextBlock Text="Left (old)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding TemplateSources}" DisplayMemberPath="Label" SelectedItem="{Binding DiffLeft}" />
+                                <TextBlock Text="Right (new)" Style="{StaticResource FieldLabel}" Margin="0,8,0,4" />
+                                <ComboBox ItemsSource="{Binding TemplateSources}" DisplayMemberPath="Label" SelectedItem="{Binding DiffRight}" />
+                                <TextBlock Text="{Binding DiffSummary}" Style="{StaticResource Hint}" Margin="0,8,0,6" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding DiffLines}" ItemTemplate="{StaticResource DiffLineTemplate}"
+                                          VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Variables &amp; policy">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="4,8,12,0">
+                                <ItemsControl ItemsSource="{Binding Variables}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,8">
+                                                <TextBlock Text="{Binding Placeholder}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Hint}" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource Hint}" Text="Templates are plain text with placeholders; they cannot run code. Follow-up context and earlier suggestions are always added by the app." />
+                                <TextBlock Text="Fixed application policy (not editable)" Style="{StaticResource SectionHeader}" Margin="0,16,0,8" />
+                                <TextBlock Text="{Binding PolicyText}" Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

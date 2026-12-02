@@ -1,0 +1,67 @@
+<Window x:Class="InterviewAssistant.App.Views.Dialogs.OnboardingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:OnboardingViewModel}"
+        Title="Set up GameDev Interview Assistant" Width="860" Height="560" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource App.Background}" Foreground="{DynamicResource App.Text}">
+    <Grid Margin="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" />
+            <ColumnDefinition Width="20" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ItemsControl ItemsSource="{Binding Steps}" AutomationProperties.Name="Setup steps">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StateLabel}" Style="{StaticResource Hint}" Margin="0" Visibility="{Binding StateLabel, Converter={StaticResource NotEmptyToVis}}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <DockPanel Grid.Column="2">
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+                <ui:Button DockPanel.Dock="Left" Content="Finish later" Command="{Binding LaterCommand}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button Content="Back" Command="{Binding BackCommand}" IsEnabled="{Binding IsFirst, Converter={StaticResource Not}}" Margin="0,0,8,0" />
+                    <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,8,0" Visibility="{Binding IsLast, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                    <ui:Button Content="Next" Appearance="Primary" Command="{Binding NextCommand}" IsDefault="True" Visibility="{Binding IsLast, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                    <ui:Button Content="Finish" Appearance="Primary" Command="{Binding NextCommand}" Visibility="{Binding IsLast, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </DockPanel>
+            <StackPanel>
+                <TextBlock Text="{Binding Progress}" Style="{StaticResource Hint}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding Current.Title}" Style="{StaticResource PageTitle}" FontSize="22" Margin="0,0,0,10" />
+                <TextBlock Text="{Binding Current.Description}" Style="{StaticResource Body}" TextWrapping="Wrap" FontSize="14" LineHeight="21" />
+                <ui:Button Content="{Binding Current.PageLabel}" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenPageCommand}" Margin="0,16,0,0"
+                           Visibility="{Binding Current.HasPage, Converter={StaticResource BoolToVis}}" ToolTip="Opens the page in the main window; this setup stays open." />
+
+                <StackPanel Visibility="{Binding ShowAiTest, Converter={StaticResource BoolToVis}}" Margin="0,16,0,0">
+                    <ui:Button Content="Test AI generation" Command="{Binding TestAiCommand}" IsEnabled="{Binding Testing, Converter={StaticResource Not}}"
+                               ToolTip="Sends one neutral question (no candidate or job information) to the active provider." />
+                    <TextBlock Text="{Binding TestResult}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowLanguage, Converter={StaticResource BoolToVis}}" Margin="0,16,0,0" MaxWidth="360" HorizontalAlignment="Left">
+                    <TextBlock Text="Answer language" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding AnswerLanguages}" SelectedItem="{Binding AnswerLanguage}" />
+                    <TextBlock Text="Pinyin" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding PinyinOptions}" SelectedItem="{Binding Pinyin}" DisplayMemberPath="Label" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowOverlay, Converter={StaticResource BoolToVis}}" Margin="0,16,0,0" MaxWidth="360" HorizontalAlignment="Left">
+                    <TextBlock Text="Overlay opacity" Style="{StaticResource FieldLabel}" />
+                    <Slider Minimum="0.3" Maximum="1" Value="{Binding OverlayOpacity}" />
+                    <TextBlock Text="Theme" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

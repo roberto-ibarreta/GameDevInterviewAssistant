@@ -1,0 +1,87 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.TranscriptionSettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:TranscriptionSettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0" MaxWidth="980" HorizontalAlignment="Left">
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Provider" Style="{StaticResource SectionHeader}" />
+                    <ComboBox ItemsSource="{Binding Providers}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Provider}" />
+                    <TextBlock Style="{StaticResource WarningText}" Margin="0,6,0,0" Visibility="{Binding IsWhisper, Converter={StaticResource BoolToVis}}"
+                               Text="Local Whisper is pending: it is not implemented in this build, so sessions cannot start with it." />
+                    <TextBlock Text="Recognition language" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding LanguageModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding LanguageMode}" />
+                    <TextBlock Text="{Binding LanguageNotice}" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}" Visibility="{Binding IsOpenAi, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="OpenAI Realtime" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Style="{StaticResource WarningText}"
+                               Text="Audio from both channels is streamed to OpenAI while a session runs. Each session asks you to confirm this before it starts." />
+
+                    <TextBlock Text="API key" Style="{StaticResource FieldLabel}" />
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="Remove" Command="{Binding ClearKeyCommand}" Margin="6,0,0,0" />
+                        <ui:Button DockPanel.Dock="Right" Content="Save key" Appearance="Primary" Command="{Binding SaveKeyCommand}" Margin="6,0,0,0" />
+                        <ui:PasswordBox Password="{Binding ApiKeyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="sk-… (never displayed after saving)" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding KeyStatus}" Style="{StaticResource Hint}" />
+
+                    <TextBlock Text="Model identifier" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding KnownModels}" Text="{Binding Model, UpdateSourceTrigger=LostFocus}" IsEditable="True" />
+                    <TextBlock Text="{Binding ModelNotes}" Style="{StaticResource Hint}" />
+
+                    <TextBlock Text="WebSocket endpoint" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Endpoint, UpdateSourceTrigger=LostFocus}" />
+
+                    <TextBlock Text="Noise reduction" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding NoiseReductions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding NoiseReduction}" Width="320" HorizontalAlignment="Left" />
+
+                    <TextBlock Text="Server-side turn detection (models with server VAD)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding ServerVadThreshold, StringFormat='Threshold {0:F2}'}" />
+                    <Slider Minimum="0" Maximum="1" Value="{Binding ServerVadThreshold}" TickFrequency="0.05" IsSnapToTickEnabled="True" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding ServerVadSilenceMs, StringFormat='End of turn after {0:F0} ms of silence'}" />
+                    <Slider Minimum="200" Maximum="3000" Value="{Binding ServerVadSilenceMs}" TickFrequency="50" IsSnapToTickEnabled="True" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding ServerVadPrefixPaddingMs, StringFormat='Keep {0:F0} ms of audio before speech'}" />
+                    <Slider Minimum="0" Maximum="1000" Value="{Binding ServerVadPrefixPaddingMs}" TickFrequency="50" IsSnapToTickEnabled="True" />
+
+                    <StackPanel Style="{StaticResource ButtonRow}">
+                        <ui:Button Content="Test connection" Command="{Binding TestConnectionCommand}" Icon="{ui:SymbolIcon PlugConnected24}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding HealthText}" Style="{StaticResource Body}" Margin="0,6,0,0" />
+                    <TextBlock Text="The test opens a real connection and configures a session; it sends no audio." Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Domain vocabulary" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
+                               Text="One term per line. Sent only through the parameter the selected model supports (prompt text, keyword list or keywords); some models accept none." />
+                    <TextBox Text="{Binding VocabularyHints, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="180" VerticalScrollBarVisibility="Auto" />
+                    <StackPanel Style="{StaticResource ButtonRow}">
+                        <ui:Button Content="Save vocabulary" Appearance="Primary" Command="{Binding SaveVocabularyCommand}" Margin="0,0,6,0" />
+                        <ui:Button Content="Restore game-dev defaults" Command="{Binding RestoreVocabularyCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Live status" Style="{StaticResource SectionHeader}" />
+                    <ContentPresenter Content="{Binding Monitor.Interviewer}" ContentTemplate="{StaticResource ChannelDiagnosticsTemplate}" />
+                    <ContentPresenter Content="{Binding Monitor.Candidate}" ContentTemplate="{StaticResource ChannelDiagnosticsTemplate}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

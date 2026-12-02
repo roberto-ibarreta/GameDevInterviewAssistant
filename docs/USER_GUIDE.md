@@ -1,0 +1,102 @@
+# User guide
+
+GameDev Interview Assistant helps you prepare for Unity, Godot, C# and multiplayer game-development
+interviews. It runs mock interviews, transcribes conversations, shows bilingual coaching suggestions
+(English and Mandarin with Pinyin) and helps you review sessions afterwards. This guide covers the main
+workflows of version 0.9.0-beta.1. Each topic links to a detailed guide.
+
+> **Responsible use.** Use live assistance only where AI assistance is explicitly permitted. The app does not
+> hide itself from screen sharing or proctoring, and it asks for recording consent every time.
+> See [Privacy and security](PRIVACY_AND_SECURITY.md).
+
+## 1. First start
+
+The **setup guide** opens on first start. It has 11 steps: welcome, permissions, audio, transcription,
+AI provider (with a test), answer language and Pinyin, overlay, prompt profile, candidate profile, job
+profile, done. Every step can be skipped. Reopen it from **Dashboard → Setup guide**.
+
+The app starts in **demo mode**: mock audio, mock transcription and a mock AI. You can try everything without
+keys; mock answers are marked as such. For real use:
+
+1. **AI Providers:** add Claude, OpenAI, DeepSeek, Ollama (local) or another OpenAI-compatible provider with
+   your own API key, then **Test connection**, **Test generation** and **Set as active**. Consumer
+   subscriptions (Claude Pro/Max, ChatGPT, Cursor) cannot be used: see
+   [AI provider compatibility](AI_PROVIDER_COMPATIBILITY.md).
+2. **Transcription:** choose OpenAI Realtime and enter a key, or keep the mock for demos.
+3. **Audio:** pick your microphone and the playback device or meeting app. See [Audio setup](AUDIO_SETUP_GUIDE.md).
+
+## 2. A live session
+
+**Interview Session**
+
+1. Tick **Everyone in this conversation has consented to it being recorded and transcribed.** For live
+   suggestions, also tick **AI assistance is authorized for this session**. Without it, or with
+   **Transcription only (no answers)**, no AI model is called.
+2. **Start.** Interviewer and candidate captions appear separately. When the interviewer asks a question, a
+   suggestion streams in: short spoken-style sentences in your chosen language(s), Pinyin under Mandarin, key
+   concepts, possible follow-ups and (with a knowledge base) sources.
+3. Use **Shorter**, **More detail**, **Alternative** or **Clarifying questions** on an answer, or type your
+   own question and press **Ask**.
+4. **Pause** releases the audio devices. **Stop** ends the session and saves it.
+
+Suggestions are coaching material, not a script. They never invent experience: only facts you approved in
+**Candidate Profile** are used as your background.
+
+**Overlay** (`Ctrl+Alt+O`): a floating window with the current suggestion and captions.
+- Opacity, background opacity, compact layout, lock, and following streaming answers are set on the
+  **Overlay** page.
+- **Presentation privacy mode** (`Ctrl+Alt+P`) hides captions and suggestions before you share your screen.
+- The overlay *is* visible to full-desktop capture, so share a single application window.
+
+## 3. After the interview
+
+**Session History**
+
+| Task | How |
+|---|---|
+| Find a session | Search (title, company, role, topic, tag or transcript text), **Filters and sorting**, **Favorites only**, paging |
+| Organise | **★ Favorite**, tags, company and role under **Details** |
+| Correct the transcript | Edit text, speaker or note; merge, split or remove lines. The original is kept: **Restore original transcript** undoes all corrections, and exports can use either version. |
+| Summarise | **Generate / regenerate summary**: a structured summary of topics, questions, your answers, gaps and study topics. Long sessions are summarised in parts. The app names the provider and asks before sending the transcript. You can **Edit** the summary, **Revert to generated** or **Delete summary**. Summaries never assess hiring outcomes. |
+| Review suggestions | **Suggestions & sources** tab, with the knowledge sources each one used |
+| Export | **Export…** → TXT, Markdown, JSON, CSV, SRT, DOCX or PDF. See [Transcript export](TRANSCRIPT_EXPORT_GUIDE.md). |
+
+Sessions interrupted by a crash have an **Interrupted** badge. Their saved content is kept, and recording is
+never resumed automatically.
+
+## 4. Practice
+
+* **Mock Interview:** an AI interviewer with adaptive difficulty and follow-ups. Answer by text or voice and get
+  coaching and an "AI-assisted practice assessment". **Export report** saves the report.
+  See [Mock interviews](MOCK_INTERVIEW_GUIDE.md).
+* **Interview Preparation:** a report comparing your approved profile with a job profile.
+
+## 5. Your background and knowledge
+
+* **Candidate Profile:** import a resume and approve, correct or reject the extracted facts. Only approved
+  facts and verified projects reach prompts.
+* **Job Profiles:** paste a job description, extract requirements, compare and use the profile for sessions.
+* **Knowledge Base:** 17 built-in packs plus your own notes, documents or project folders. Retrieval runs
+  locally. See [Knowledge base guide](KNOWLEDGE_BASE_GUIDE.md).
+
+## 6. Settings and maintenance
+
+| Page | What it controls | Guide |
+|---|---|---|
+| Language & Dialogue | Answer languages, order, Pinyin format, font sizes | [Language and Pinyin](LANGUAGE_AND_PINYIN_GUIDE.md) |
+| Prompt Editor | Coaching style profiles, versions, playground | [Prompt management](PROMPT_MANAGEMENT_GUIDE.md) |
+| Privacy | Retention, what is sent where, backup/restore, clean-up, deletion | [Backup and recovery](BACKUP_AND_RECOVERY.md) |
+| Diagnostics | Versions, startup time, latency, database check, diagnostic report, log level | [Troubleshooting](TROUBLESHOOTING.md) |
+| All settings | Where settings live, portable mode | [Configuration](CONFIGURATION_GUIDE.md) |
+
+## Keyboard shortcuts
+
+| Shortcut | Action (global; change on the **Overlay** page) |
+|---|---|
+| `Ctrl+Alt+O` | Show / hide the overlay |
+| `Ctrl+Alt+P` | Presentation privacy mode |
+
+## Getting help
+
+[Troubleshooting](TROUBLESHOOTING.md) · [Installation](INSTALLATION_GUIDE.md) · Diagnostics →
+**Prepare diagnostic report** (sanitized, previewed, never uploaded).

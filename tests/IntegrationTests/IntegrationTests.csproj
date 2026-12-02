@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);xUnit1051;xUnit1069</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="System.Speech" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\InterviewAssistant.Core\InterviewAssistant.Core.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Language\InterviewAssistant.Language.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.AI\InterviewAssistant.AI.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Transcription\InterviewAssistant.Transcription.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Storage\InterviewAssistant.Storage.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Knowledge\InterviewAssistant.Knowledge.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Export\InterviewAssistant.Export.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Windows\InterviewAssistant.Windows.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.Audio\InterviewAssistant.Audio.csproj" />
+    <ProjectReference Include="..\..\src\InterviewAssistant.App\InterviewAssistant.App.csproj" />
+  </ItemGroup>
+</Project>

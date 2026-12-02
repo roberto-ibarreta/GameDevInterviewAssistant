@@ -1,0 +1,247 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using InterviewAssistant.Core.Abstractions;
+using InterviewAssistant.Core.Models;
+using InterviewAssistant.Core.Sessions;
+
+namespace InterviewAssistant.App.State;
+
+/// <summary>
+/// Single source of truth for what the session page and the overlay display. Mutated only on the
+/// UI thread by <see cref="Services.SessionRunner"/>. Collections are bounded.
+/// </summary>
+public sealed partial class LiveSessionState : ObservableObject
+{
+    public const int MaxTranscriptLines = 400;
+    public const int MaxAnswers = 30;
+
+    private readonly IPinyinService _pinyin;
+    private readonly Dictionary<string, TranscriptLineViewModel> _openLines = [];
+    private readonly Dictionary<string, Core.Knowledge.KnowledgeContext> _pendingSources = [];
+
+    [ObservableProperty] private bool _isRunning;
+    [ObservableProperty] private bool _isPaused;
+    [ObservableProperty] private bool _aiAuthorized;
+    [ObservableProperty] private bool _transcriptionOnly;
+    [ObservableProperty] private bool _privacyMode;
+    [ObservableProperty] private string _sessionName = "";
+    [ObservableProperty] private string _elapsed = "00:00";
+    [ObservableProperty] private string _interviewerCaption = "";
+    [ObservableProperty] private string _candidateCaption = "";
+    [ObservableProperty] private DetectedQuestion? _currentQuestion;
+    [ObservableProperty] private AnswerViewModel? _currentAnswer;
+    [ObservableProperty] private string _providerStatus = "Idle";
+    [ObservableProperty] private bool _providerHealthy = true;
+    [ObservableProperty] private string _lastMetrics = "";
+    [ObservableProperty] private GenerationStatus _generation = GenerationStatus.Idle;
+    /// <summary>Measured delay between an event being created by the coordinator and applied on the UI thread.</summary>
+    [ObservableProperty] private double? _lastUiLatencyMs;
+
+    public LiveSessionState(DisplayState display, IPinyinService pinyin)
+    {
+        Display = display;
+        _pinyin = pinyin;
+    }
+
+    public DisplayState Display { get; }
+    public ObservableCollection<TranscriptLineViewModel> Transcript { get; } = [];
+    public ObservableCollection<AnswerViewModel> Answers { get; } = [];
+    public ObservableCollection<string> StatusLog { get; } = [];
+
+    public string RecordingStatus => !IsRunning ? "Not recording" : IsPaused ? "Paused" : "Recording";
+    public string ModeText => !IsRunning ? "" : TranscriptionOnly ? "Transcription only" : AiAuthorized ? "AI assistance authorized" : "AI assistance off";
+
+    /// <summary>Status line shared by the session page and the overlay.</summary>
+    public string GenerationText => Generation switch
+    {
+        GenerationStatus.Listening => "Listening",
+        GenerationStatus.Transcribing => "Transcribing",
+        GenerationStatus.ProcessingConversation => "Processing conversation",
+        GenerationStatus.Generating => "Generating response",
+        GenerationStatus.Streaming => "Streaming response",
+        GenerationStatus.Completed => "Completed",
+        GenerationStatus.Cancelled => "Cancelled",
+        GenerationStatus.ProviderUnavailable => "Provider unavailable",
+        GenerationStatus.Paused => "Paused",
+        GenerationStatus.TranscriptionOnly => "Transcription only",
+        _ => "Idle",
+    };
+
+    partial void OnGenerationChanged(GenerationStatus value) => OnPropertyChanged(nameof(GenerationText));
+    partial void OnIsRunningChanged(bool value) { OnPropertyChanged(nameof(RecordingStatus)); OnPropertyChanged(nameof(ModeText)); }
+    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(RecordingStatus));
+    partial void OnAiAuthorizedChanged(bool value) => OnPropertyChanged(nameof(ModeText));
+    partial void OnTranscriptionOnlyChanged(bool value) => OnPropertyChanged(nameof(ModeText));
+
+    public void Reset()
+    {
+        Transcript.Clear();
+        Answers.Clear();
+        StatusLog.Clear();
+        _openLines.Clear();
+        _pendingSources.Clear();
+        InterviewerCaption = CandidateCaption = "";
+        CurrentQuestion = null;
+        CurrentAnswer = null;
+        LastMetrics = "";
+        Elapsed = "00:00";
+        ProviderStatus = "Idle";
+        ProviderHealthy = true;
+        Generation = GenerationStatus.Idle;
+        LastUiLatencyMs = null;
+    }
+
+    /// <summary>What the session is doing when no answer is in progress.</summary>
+    private GenerationStatus Resting => !IsRunning ? GenerationStatus.Idle : IsPaused ? GenerationStatus.Paused
+        : TranscriptionOnly || !AiAuthorized ? GenerationStatus.TranscriptionOnly : GenerationStatus.Listening;
+
+    private bool AnswerInProgress => Generation is GenerationStatus.ProcessingConversation or GenerationStatus.Generating or GenerationStatus.Streaming;
+
+    public void Apply(SessionEvent e)
+    {
+        if (e is AnswerLineEvent { IsComplete: true })
+            LastUiLatencyMs = System.Diagnostics.Stopwatch.GetElapsedTime(e.CreatedTimestamp).TotalMilliseconds;
+        switch (e)
+        {
+            case SessionStartedEvent s:
+                IsRunning = true;
+                IsPaused = false;
+                SessionName = s.Name;
+                AiAuthorized = s.AiAuthorized;
+                TranscriptionOnly = s.TranscriptionOnly;
+                Generation = Resting;
+                break;
+            case SessionStoppedEvent:
+                IsRunning = false;
+                IsPaused = false;
+                if (CurrentAnswer is { IsStreaming: true } a) a.Status = AnswerStatus.Cancelled;
+                Generation = GenerationStatus.Idle;
+                break;
+            case SessionModeChangedEvent m:
+                AiAuthorized = m.AiAuthorized;
+                TranscriptionOnly = m.TranscriptionOnly;
+                IsPaused = m.Paused;
+                if (!AnswerInProgress) Generation = Resting;
+                break;
+            case TranscriptEvent t:
+                ApplyTranscript(t.Update);
+                if (!AnswerInProgress) Generation = t.Update.IsFinal ? Resting : GenerationStatus.Transcribing;
+                break;
+            case QuestionDetectedEvent q:
+                CurrentQuestion = q.Question;
+                if (AiAuthorized && !TranscriptionOnly && !IsPaused) Generation = GenerationStatus.ProcessingConversation;
+                break;
+            case AnswerStartedEvent started:
+                StartAnswer(started);
+                if (_pendingSources.Remove(started.AnswerId, out var pending)) CurrentAnswer?.SetKnowledge(pending);
+                break;
+            case AnswerSourcesEvent sources:
+                // Sources arrive before the answer starts; keep them until its view model exists.
+                if (Answers.FirstOrDefault(a => a.Id == sources.AnswerId) is { } target) target.SetKnowledge(sources.Knowledge);
+                else
+                {
+                    if (_pendingSources.Count > 16) _pendingSources.Clear();
+                    _pendingSources[sources.AnswerId] = sources.Knowledge;
+                }
+                break;
+            case AnswerLineEvent line:
+                Answers.FirstOrDefault(a => a.Id == line.AnswerId)?.Apply(line);
+                if (CurrentAnswer?.Id == line.AnswerId) Generation = GenerationStatus.Streaming;
+                break;
+            case AnswerFinishedEvent finished:
+                if (Answers.FirstOrDefault(a => a.Id == finished.AnswerId) is { } answer)
+                {
+                    answer.Finish(finished);
+                    if (finished.Outcome == AnswerOutcome.Completed) LastMetrics = answer.MetricsText;
+                }
+                if (finished.Outcome == AnswerOutcome.Failed) Log($"Answer failed: {finished.Error}");
+                if (CurrentAnswer?.Id == finished.AnswerId)
+                    Generation = finished.Outcome switch
+                    {
+                        AnswerOutcome.Completed => GenerationStatus.Completed,
+                        AnswerOutcome.Cancelled => GenerationStatus.Cancelled,
+                        _ => GenerationStatus.ProviderUnavailable,
+                    };
+                break;
+            case StatusEvent st:
+                if (st.Component.StartsWith("AI", StringComparison.Ordinal))
+                {
+                    ProviderStatus = st.Message;
+                    ProviderHealthy = st.Healthy;
+                }
+                Log($"{st.Component}: {st.Message}");
+                break;
+        }
+    }
+
+    private void StartAnswer(AnswerStartedEvent started)
+    {
+        var existing = Answers.FirstOrDefault(a => a.Id == started.AnswerId);
+        if (existing is not null)
+        {
+            existing.Restart(started.ProviderName); // failover attempt
+            return;
+        }
+        var vm = new AnswerViewModel(started.AnswerId, started.Question, Display, _pinyin)
+        {
+            ProviderName = started.ProviderName,
+            Variant = started.Variant,
+            Language = started.Language,
+            CanRegenerate = true,
+        };
+        Answers.Insert(0, vm);
+        while (Answers.Count > MaxAnswers) Answers.RemoveAt(Answers.Count - 1);
+        CurrentAnswer = vm;
+        Generation = GenerationStatus.Generating;
+        ProviderStatus = $"{started.ProviderName} · {started.Model}";
+        ProviderHealthy = true;
+    }
+
+    private void ApplyTranscript(TranscriptUpdate u)
+    {
+        if (u.Channel == AudioChannel.Interviewer) InterviewerCaption = u.Text;
+        else CandidateCaption = u.Text;
+
+        var key = $"{u.Channel}:{u.UtteranceId}";
+        if (!_openLines.TryGetValue(key, out var line))
+        {
+            line = new TranscriptLineViewModel(u.UtteranceId, u.Channel, u.Start);
+            _openLines[key] = line;
+            Transcript.Add(line);
+            while (Transcript.Count > MaxTranscriptLines)
+            {
+                var removed = Transcript[0];
+                Transcript.RemoveAt(0);
+                _openLines.Remove($"{removed.Channel}:{removed.UtteranceId}");
+            }
+        }
+        line.Text = u.Text;
+        line.Language = u.Language;
+        if (u.IsFinal)
+        {
+            line.IsFinal = true;
+            _openLines.Remove(key);
+        }
+    }
+
+    private void Log(string message)
+    {
+        StatusLog.Insert(0, $"{DateTime.Now:HH:mm:ss}  {message}");
+        while (StatusLog.Count > 100) StatusLog.RemoveAt(StatusLog.Count - 1);
+    }
+}
+
+public enum GenerationStatus
+{
+    Idle,
+    Listening,
+    Transcribing,
+    ProcessingConversation,
+    Generating,
+    Streaming,
+    Completed,
+    Cancelled,
+    ProviderUnavailable,
+    Paused,
+    TranscriptionOnly,
+}

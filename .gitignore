@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+*.user
+.vs/
+
+# Test results
+TestResults/
+
+# Installer output
+installer/Output/
+
+# Never commit local app data or secrets
+*.db
+*.db-shm
+*.db-wal
+secrets/
+settings.json
+
+# Release output (scripts/publish.ps1) — distribute via GitHub Releases, not the repo
+artifacts/
+
+# WPF temporary project files
+*_wpftmp.csproj
+
+# Backups, partial exports, signing material
+*.bak
+*.gdiabackup
+*.partial
+*.pfx
+*.p12
+*.snk
+*.pem
+*.key
+.env

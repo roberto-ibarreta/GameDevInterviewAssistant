@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InterviewAssistant.AI/InterviewAssistant.AI.csproj" />
+    <Project Path="src/InterviewAssistant.App/InterviewAssistant.App.csproj" />
+    <Project Path="src/InterviewAssistant.Audio/InterviewAssistant.Audio.csproj" />
+    <Project Path="src/InterviewAssistant.Core/InterviewAssistant.Core.csproj" />
+    <Project Path="src/InterviewAssistant.Export/InterviewAssistant.Export.csproj" />
+    <Project Path="src/InterviewAssistant.Knowledge/InterviewAssistant.Knowledge.csproj" />
+    <Project Path="src/InterviewAssistant.Language/InterviewAssistant.Language.csproj" />
+    <Project Path="src/InterviewAssistant.Storage/InterviewAssistant.Storage.csproj" />
+    <Project Path="src/InterviewAssistant.Transcription/InterviewAssistant.Transcription.csproj" />
+    <Project Path="src/InterviewAssistant.Windows/InterviewAssistant.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IntegrationTests/IntegrationTests.csproj" />
+    <Project Path="tests/UnitTests/UnitTests.csproj" />
+  </Folder>
+</Solution>

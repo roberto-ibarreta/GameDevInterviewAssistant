@@ -1,0 +1,293 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.MockInterviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             xmlns:mock="clr-namespace:InterviewAssistant.Core.Mock;assembly=InterviewAssistant.Core"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MockInterviewViewModel}">
+    <UserControl.Resources>
+        <!-- One evaluated turn (used in the live view and in the report). -->
+        <DataTemplate x:Key="TurnTemplate" DataType="{x:Type vm:TurnViewModel}">
+            <Border Style="{StaticResource InsetPanel}" Margin="0,0,10,10" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding Meta}" Style="{StaticResource Hint}" Margin="0" />
+                    <TextBlock Text="{Binding PrimaryText}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="14" FontFamily="{StaticResource ChineseFont}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding PrimaryPinyin}" Foreground="{DynamicResource App.Interviewer}" FontSize="12" TextWrapping="Wrap" Visibility="{Binding PrimaryPinyin, Converter={StaticResource NotEmptyToVis}}" />
+                    <TextBlock Text="{Binding Answer}" Style="{StaticResource Body}" Margin="0,8,0,0" FontFamily="{StaticResource ChineseFont}" />
+                    <TextBlock Text="{Binding AnswerMeta}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                    <StackPanel Visibility="{Binding HasEvaluation, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Overall}" Style="{StaticResource StatValue}" />
+                            <TextBlock Text="AI-assisted practice assessment" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding ConfidenceNote}" Style="{StaticResource WarningText}" TextWrapping="Wrap" Visibility="{Binding ConfidenceNote, Converter={StaticResource NotEmptyToVis}}" />
+                        <ItemsControl ItemsSource="{Binding Scores}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="44" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Dimension}" Style="{StaticResource Body}" FontSize="12" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Score}" Style="{StaticResource Body}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Evidence}" Style="{StaticResource Hint}" Margin="0" TextWrapping="Wrap" FontFamily="{StaticResource ChineseFont}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Strengths" Style="{StaticResource FieldLabel}" Visibility="{Binding Strengths, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding Strengths}" Style="{StaticResource Body}" Visibility="{Binding Strengths, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="To improve" Style="{StaticResource FieldLabel}" Visibility="{Binding Improvements, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding Improvements}" Style="{StaticResource Body}" Visibility="{Binding Improvements, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="Missing concepts" Style="{StaticResource FieldLabel}" Visibility="{Binding Missing, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding Missing}" Style="{StaticResource Body}" Visibility="{Binding Missing, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="Outline of a strong answer" Style="{StaticResource FieldLabel}" Visibility="{Binding ModelAnswer, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding ModelAnswer}" Style="{StaticResource Body}" Visibility="{Binding ModelAnswer, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding CoachingNote}" Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}" Margin="0,8,0,0" Visibility="{Binding CoachingNote, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding CoachingNotePinyin}" Foreground="{DynamicResource App.Interviewer}" FontSize="12" TextWrapping="Wrap" Visibility="{Binding CoachingNotePinyin, Converter={StaticResource NotEmptyToVis}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ui:Button Content="New interview" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewInterviewCommand}" Margin="0,0,6,0" />
+                <ui:Button Content="History &amp; progress" Icon="{ui:SymbolIcon History24}" Command="{Binding ShowHistoryCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding ProviderLine}" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0" />
+        </DockPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" />
+                <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding BusyText}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}">
+            <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" />
+        </Border>
+
+        <Grid>
+            <!-- Setup -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsSetup, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="0,0,14,0" MaxWidth="920" HorizontalAlignment="Left">
+                    <Border Style="{StaticResource PageCard}">
+                        <StackPanel>
+                            <TextBlock Text="Interview" Style="{StaticResource SectionHeader}" />
+                            <UniformGrid Columns="3" Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Role" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Level" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Duration (minutes)" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Durations}" SelectedItem="{Binding Duration}" IsEditable="True" Text="{Binding Duration}" /></StackPanel>
+                            </UniformGrid>
+                            <StackPanel Visibility="{Binding IsCustomRole, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Custom role" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding CustomRole, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Candidate profile (verified facts only)" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding CandidateOptions}" SelectedItem="{Binding Candidate}" DisplayMemberPath="Label" /></StackPanel>
+                                <StackPanel><TextBlock Text="Job profile" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding JobOptions}" SelectedItem="{Binding Job}" DisplayMemberPath="Label" /></StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Question categories" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding CategoryChoices}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,14,4" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PageCard}">
+                        <StackPanel>
+                            <TextBlock Text="Mode and language" Style="{StaticResource SectionHeader}" />
+                            <UniformGrid Columns="3" Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Mode" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" /></StackPanel>
+                                <StackPanel Margin="0,0,8,0"><TextBlock Text="Interview language" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding InterviewLanguages}" SelectedItem="{Binding InterviewLanguage}" /></StackPanel>
+                                <StackPanel><TextBlock Text="Coaching language" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding CoachingLanguages}" SelectedItem="{Binding CoachingLanguage}" /></StackPanel>
+                            </UniformGrid>
+                            <WrapPanel Margin="0,10,0,0">
+                                <CheckBox Content="Show Pinyin" IsChecked="{Binding ShowPinyin}" Margin="0,0,18,0" />
+                                <CheckBox Content="Read questions aloud (Windows speech, local)" IsChecked="{Binding SpeakQuestions}" Margin="0,0,18,0" />
+                                <CheckBox Content="Use the knowledge base" IsChecked="{Binding UseKnowledge}" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Text: type answers. Voice: answers are transcribed with your transcription provider (candidate microphone). Coaching: hints, key concepts, clarifications and examples are available; answers that used help are marked as assisted." />
+                            <CheckBox Content="I consent to recording my microphone for voice answers" IsChecked="{Binding RecordingConsent}" Margin="0,8,0,0"
+                                      Visibility="{Binding IsVoiceMode, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InfoBanner}">
+                        <TextBlock Text="{Binding Disclaimer}" TextWrapping="Wrap" />
+                    </Border>
+                    <ui:Button Content="Start mock interview" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding StartCommand}" Margin="0,4,0,12" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Interview -->
+            <Grid Visibility="{Binding IsInterview, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource PageCard}" Margin="0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding ProgressText}" Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                        <StackPanel DockPanel.Dock="Top" DataContext="{Binding Current}">
+                            <TextBlock Text="{Binding Meta}" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock Text="{Binding PrimaryText}" Style="{StaticResource Body}" FontSize="17" FontWeight="SemiBold" FontFamily="{StaticResource ChineseFont}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding PrimaryPinyin}" FontSize="13" Foreground="{DynamicResource App.Interviewer}" TextWrapping="Wrap" Visibility="{Binding PrimaryPinyin, Converter={StaticResource NotEmptyToVis}}" />
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" FontFamily="{StaticResource ChineseFont}" Visibility="{Binding Translation, Converter={StaticResource NotEmptyToVis}}">
+                                <Run Text="Translation: " /><Run Text="{Binding Translation, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding TranslationPinyin}" FontSize="11.5" Foreground="{DynamicResource App.Interviewer}" TextWrapping="Wrap" Visibility="{Binding TranslationPinyin, Converter={StaticResource NotEmptyToVis}}" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                            <WrapPanel Visibility="{Binding CanAnswer, Converter={StaticResource BoolToVis}}">
+                                <ui:Button Content="Submit answer" Appearance="Primary" Icon="{ui:SymbolIcon Send24}" Command="{Binding SubmitCommand}" Margin="0,0,6,6" />
+                                <ui:Button Content="Record" Icon="{ui:SymbolIcon Mic24}" Command="{Binding ToggleRecordingCommand}" Margin="0,0,6,6"
+                                           Visibility="{Binding IsVoiceMode, Converter={StaticResource BoolToVis}}" />
+                                <ui:Button Content="Read aloud" Icon="{ui:SymbolIcon Speaker224}" Command="{Binding SpeakCommand}" Margin="0,0,6,6" />
+                                <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <TextBlock Text="Recording… press Record again to stop." Style="{StaticResource WarningText}" Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}" />
+                            <WrapPanel>
+                                <ui:Button Content="Next question" Appearance="Primary" Command="{Binding NextCommand}" Margin="0,0,6,6" Visibility="{Binding AwaitingNext, Converter={StaticResource BoolToVis}}" />
+                                <ui:Button Content="Finish and get report" Icon="{ui:SymbolIcon DocumentCheckmark24}" Command="{Binding FinishCommand}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <TextBlock Text="All planned questions are done. Finish to get your report." Style="{StaticResource Hint}" Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <TextBox Text="{Binding AnswerText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0"
+                                 IsEnabled="{Binding CanAnswer}" FontFamily="{StaticResource ChineseFont}" />
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Coaching help" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="Using help marks the answer as assisted." Style="{StaticResource Hint}" Margin="0,0,0,6" />
+                            <WrapPanel IsEnabled="{Binding CanAnswer}">
+                                <ui:Button Content="Hint" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.Hint}" Margin="0,0,6,6" />
+                                <ui:Button Content="Key concepts" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.KeyConcepts}" Margin="0,0,6,6" />
+                                <ui:Button Content="Clarify" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.Clarification}" Margin="0,0,6,6" />
+                                <ui:Button Content="Example" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.Example}" Margin="0,0,6,6" />
+                                <ui:Button Content="Simpler" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.Simpler}" Margin="0,0,6,6" />
+                                <ui:Button Content="More detail" Command="{Binding AssistCommand}" CommandParameter="{x:Static mock:AssistanceKind.MoreDetailed}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding HelpEnglish}" Style="{StaticResource Body}" Margin="0,6,0,0" Visibility="{Binding HelpEnglish, Converter={StaticResource NotEmptyToVis}}" />
+                            <TextBlock Text="{Binding HelpMandarin}" Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}" Margin="0,6,0,0" Visibility="{Binding HelpMandarin, Converter={StaticResource NotEmptyToVis}}" />
+                            <TextBlock Text="{Binding HelpPinyin}" FontSize="12" Foreground="{DynamicResource App.Interviewer}" TextWrapping="Wrap" Visibility="{Binding HelpPinyin, Converter={StaticResource NotEmptyToVis}}" />
+                            <TextBlock Text="Answered so far" Style="{StaticResource SectionHeader}" Margin="0,16,0,6" Visibility="{Binding Turns.Count, Converter={StaticResource NotEmptyToVis}}" />
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Turns}" ItemTemplate="{StaticResource TurnTemplate}" />
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- Report -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsReport, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="0,0,14,0" MaxWidth="980" HorizontalAlignment="Left">
+                    <Border Style="{StaticResource PageCard}" DataContext="{Binding Report}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding OverallScore, StringFormat='{}{0:0.0}/10', TargetNullValue='—'}" Style="{StaticResource StatValue}" />
+                                <TextBlock Text="Interview report" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Disclaimer}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" Margin="0,8,0,0" FontFamily="{StaticResource ChineseFont}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0">
+                                <Run Text="{Binding QuestionsAsked, Mode=OneWay}" /><Run Text=" questions · " /><Run Text="{Binding QuestionsAnswered, Mode=OneWay}" /><Run Text=" answered · " /><Run Text="{Binding AssistedAnswers, Mode=OneWay}" /><Run Text=" assisted" />
+                            </TextBlock>
+                            <TextBlock Text="Scores by dimension" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding DimensionAverages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Style="{StaticResource Body}"><Run Text="{Binding Dimension, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Score, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" (" /><Run Text="{Binding Evidence, Mode=OneWay}" /><Run Text=")" /></TextBlock></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Scores by category" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding CategoryScores}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Style="{StaticResource Body}"><Run Text="{Binding Category, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Score, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Questions, Mode=OneWay}" /><Run Text=" question(s)" /></TextBlock></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Strengths" Style="{StaticResource FieldLabel}" />
+                                    <ItemsControl ItemsSource="{Binding Strengths}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource Body}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Weaknesses" Style="{StaticResource FieldLabel}" />
+                                    <ItemsControl ItemsSource="{Binding Weaknesses}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource Body}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Study recommendations" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding StudyRecommendations}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource Body}" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            <TextBlock Text="Technical vocabulary" Style="{StaticResource FieldLabel}" />
+                            <ItemsControl ItemsSource="{Binding Vocabulary}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}"><Run Text="{Binding English, Mode=OneWay}" /><Run Text=" — " /><Run Text="{Binding Mandarin, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Pinyin, Mode=OneWay}" Foreground="{DynamicResource App.Interviewer}" /></TextBlock></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <ui:Button Content="Export report…" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding ExportReportCommand}" Margin="0,0,0,12" />
+                    <TextBlock Text="Questions and feedback" Style="{StaticResource SectionHeader}" Margin="0,4,0,8" />
+                    <ItemsControl ItemsSource="{Binding Turns}" ItemTemplate="{StaticResource TurnTemplate}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- History -->
+            <Grid Visibility="{Binding IsHistory, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource PageCard}" Margin="0">
+                    <DockPanel>
+                        <UniformGrid DockPanel.Dock="Top" Columns="2" Margin="0,0,0,8">
+                            <ComboBox ItemsSource="{Binding HistoryRoles}" SelectedItem="{Binding HistoryRole}" Margin="0,0,6,0" ToolTip="Filter by role" />
+                            <ComboBox ItemsSource="{Binding HistoryCategories}" SelectedItem="{Binding HistoryCategory}" ToolTip="Filter by category" />
+                        </UniformGrid>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                            <ui:Button Content="Open report" Appearance="Primary" Command="{Binding OpenHistoryCommand}" Margin="0,0,6,0" />
+                            <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteHistoryCommand}" />
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory}" BorderThickness="0" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,3">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Style="{StaticResource Body}" />
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0"><Run Text="{Binding Status, Mode=OneWay}" /><Run Text=" · score " /><Run Text="{Binding OverallScore, Mode=OneWay, TargetNullValue='—'}" /></TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Progress" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="{Binding ProgressNote}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Trends}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource Body}">
+                                        <Run Text="{Binding Dimension, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": first " /><Run Text="{Binding First, Mode=OneWay}" /><Run Text=" → latest " /><Run Text="{Binding Latest, Mode=OneWay}" />
+                                        <Run Text=" (change " /><Run Text="{Binding Change, Mode=OneWay, TargetNullValue='n/a'}" /><Run Text=", " /><Run Text="{Binding Sessions, Mode=OneWay}" /><Run Text=" sessions)" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

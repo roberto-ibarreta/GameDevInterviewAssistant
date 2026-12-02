@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InterviewAssistant.Core\InterviewAssistant.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built-in technical knowledge packs (original summaries with source URLs and versions). -->
+    <EmbeddedResource Include="Packs\*.md" LogicalName="Packs.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnitTests" />
+    <InternalsVisibleTo Include="IntegrationTests" />
+  </ItemGroup>
+</Project>

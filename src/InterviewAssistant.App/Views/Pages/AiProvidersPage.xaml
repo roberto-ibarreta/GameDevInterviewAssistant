@@ -1,0 +1,214 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.AiProvidersPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AiProvidersViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,12">
+            <DockPanel>
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldLock24" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource App.Accent}" />
+                <TextBlock Text="{Binding DataRecipientText}" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource PageCard}" Margin="0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <ui:Button Content="New" Command="{Binding NewCommand}" Icon="{ui:SymbolIcon Add24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Duplicate" Command="{Binding DuplicateCommand}" Icon="{ui:SymbolIcon Copy24}" />
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,3">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0">
+                                        <Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Model, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <Border Style="{StaticResource Pill}" Margin="0,3,0,0" Background="{DynamicResource App.SurfaceRaised}"
+                                            TextElement.Foreground="{DynamicResource App.TextMuted}"
+                                            Visibility="{Binding Enabled, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                                        <TextBlock Text="DISABLED" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,14,0" MaxWidth="680" HorizontalAlignment="Left">
+                        <DockPanel>
+                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" Content="Enabled" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Profile" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <Border Style="{StaticResource Pill}" Margin="10,0,0,0" Background="{DynamicResource App.SuccessSoft}"
+                                        TextElement.Foreground="{DynamicResource App.Success}"
+                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="ACTIVE" />
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding AdapterNotice}" Style="{StaticResource Hint}" />
+
+                        <TextBlock Text="Profile name" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. Claude (work account)" />
+
+                        <TextBlock Text="Provider type" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Kinds}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}" />
+
+                        <StackPanel Visibility="{Binding IsMock, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                            <TextBlock Text="Authentication method" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding AuthMethods}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding AuthMethod}" />
+
+                            <TextBlock Text="API key" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Remove stored key" Command="{Binding ClearKeyCommand}" Margin="6,0,0,0" />
+                                <ui:PasswordBox Password="{Binding ApiKeyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter a new key (never displayed after saving)" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding KeyStatus}" Style="{StaticResource Hint}" />
+
+                            <TextBlock Text="Endpoint URL" Style="{StaticResource FieldLabel}" />
+                            <ui:TextBox Text="{Binding Endpoint, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="https required; plain http is only accepted for localhost (e.g. Ollama)." Style="{StaticResource Hint}" />
+
+                            <TextBlock Text="Model identifier" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Refresh models" Command="{Binding RefreshModelsCommand}"
+                                           Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0" />
+                                <ComboBox IsEditable="True" ItemsSource="{Binding AvailableModels}"
+                                          Text="{Binding Model, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding ModelsMessage}" Style="{StaticResource Hint}"
+                                       Visibility="{Binding ModelsMessage, Converter={StaticResource NotEmptyToVis}}" />
+                        </StackPanel>
+
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Visibility="{Binding UsesTemperature, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Temperature" Style="{StaticResource FieldLabel}" />
+                                <ui:NumberBox Value="{Binding Temperature}" Minimum="0" Maximum="2" SmallChange="0.1" MaxDecimalPlaces="2" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Max output tokens" Style="{StaticResource FieldLabel}" />
+                                <ui:NumberBox Value="{Binding MaxOutputTokens}" Minimum="16" Maximum="32000" SmallChange="50" MaxDecimalPlaces="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Connect timeout (s)" Style="{StaticResource FieldLabel}" />
+                                <ui:NumberBox Value="{Binding ConnectTimeoutSeconds}" Minimum="2" Maximum="120" SmallChange="1" MaxDecimalPlaces="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Overall timeout (s)" Style="{StaticResource FieldLabel}" />
+                                <ui:NumberBox Value="{Binding TimeoutSeconds}" Minimum="5" Maximum="600" SmallChange="5" MaxDecimalPlaces="0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ui:ToggleSwitch IsChecked="{Binding Streaming}" Content="Stream responses (show sentences as they arrive)" Margin="0,12,0,0" />
+                        <ui:ToggleSwitch IsChecked="{Binding SendTemperature}" Content="Send temperature (turn off if the model rejects it)" Margin="0,10,0,0"
+                                         Visibility="{Binding UsesTemperature, Converter={StaticResource BoolToVis}}" />
+                        <StackPanel Visibility="{Binding IsAnthropic, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Effort (Claude reasons on every request; lower effort = faster answers)" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding Efforts}" SelectedItem="{Binding AnthropicEffort}" Width="160" HorizontalAlignment="Left" />
+                        </StackPanel>
+                        <TextBlock Text="Your prices, USD per million tokens (optional, for cost estimates)" Style="{StaticResource FieldLabel}" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Input" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource Body}" />
+                            <TextBox Text="{Binding InputPrice, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,16,0" />
+                            <TextBlock Text="Output" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource Body}" />
+                            <TextBox Text="{Binding OutputPrice, UpdateSourceTrigger=PropertyChanged}" Width="100" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding UsageText}" Style="{StaticResource Hint}" />
+
+                        <TextBlock Text="Fallback provider (used only if this one fails before producing any output)" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding FallbackOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding FallbackProviderId}" />
+
+                        <WrapPanel Margin="0,14,0,0">
+                            <ui:Button Content="Save" Appearance="Primary" Command="{Binding SaveCommand}" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,6" />
+                            <ui:Button Content="Set as active" Command="{Binding SetActiveCommand}" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="0,0,6,6" />
+                            <ui:Button Content="Test connection" Command="{Binding TestConnectionCommand}" Icon="{ui:SymbolIcon PlugConnected24}" Margin="0,0,6,6" />
+                            <ui:Button Content="Test generation" Command="{Binding TestGenerationCommand}" Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,6,6"
+                                       ToolTip="Sends one tiny prompt (no session data) and measures latency" />
+                            <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteCommand}" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ValidationMessage}" Style="{StaticResource WarningText}" Margin="0,4,0,0"
+                                   Visibility="{Binding ValidationMessage, Converter={StaticResource NotEmptyToVis}}" />
+
+                        <Border Style="{StaticResource InsetPanel}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Reset health" Command="{Binding ResetHealthCommand}"
+                                            ToolTip="Clear the pause / error streak, e.g. after fixing the key" />
+                                    <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <Run Text="Health: " /><Run Text="{Binding StateText, Mode=OneWay}" />
+                                    </TextBlock>
+                                </DockPanel>
+                                <TextBlock Text="{Binding HealthText}" Style="{StaticResource Hint}" />
+                                <TextBlock Text="{Binding TestGenerationText}" Style="{StaticResource Hint}"
+                                           Visibility="{Binding TestGenerationText, Converter={StaticResource NotEmptyToVis}}" />
+                                <TextBlock Text="{Binding StatsText}" Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="Subscription logins" Style="{StaticResource SectionHeader}" Margin="0,20,0,4" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
+                                   Text="This app uses API keys or a local server only. It never signs in with, reads or stores consumer subscription credentials." />
+                        <ItemsControl ItemsSource="{Binding SubscriptionStatuses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Pill}" VerticalAlignment="Top" Margin="0,1,8,0" Background="{DynamicResource App.SurfaceRaised}"
+                                                TextElement.Foreground="{DynamicResource App.TextMuted}">
+                                            <TextBlock Text="{Binding Value, Converter={StaticResource Upper}}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource Body}" FontSize="12" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Task routing (optional)" Style="{StaticResource SectionHeader}" Margin="0,20,0,4" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
+                                   Text="By default one provider (the active one) does everything, which keeps latency and cost down. Route a task elsewhere only if you need to." />
+                        <ItemsControl ItemsSource="{Binding TaskRoutes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
+                                        <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding ProfileId}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,306 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.SessionHistoryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             xmlns:bh="clr-namespace:InterviewAssistant.App.Views.Behaviors"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SessionHistoryViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Session list with filters -->
+        <Border Style="{StaticResource PageCard}" Margin="0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="Search" Command="{Binding ApplyFiltersCommand}" Margin="6,0,0,0" />
+                        <ui:TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Title, company, role, topic or transcript text" Icon="{ui:SymbolIcon Search24}"
+                                    AutomationProperties.Name="Search sessions">
+                            <ui:TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding ApplyFiltersCommand}" /></ui:TextBox.InputBindings>
+                        </ui:TextBox>
+                    </DockPanel>
+                    <Expander Header="Filters and sorting" Margin="0,6,0,0">
+                        <StackPanel Margin="0,4,0,0">
+                            <UniformGrid Columns="2">
+                                <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Label" Margin="0,0,4,4" ToolTip="Session type" />
+                                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" DisplayMemberPath="Label" Margin="0,0,0,4" ToolTip="Spoken language" />
+                                <ComboBox ItemsSource="{Binding CandidateOptions}" SelectedItem="{Binding CandidateFilter}" DisplayMemberPath="Label" Margin="0,0,4,4" ToolTip="Candidate profile" />
+                                <ComboBox ItemsSource="{Binding JobOptions}" SelectedItem="{Binding JobFilter}" DisplayMemberPath="Label" Margin="0,0,0,4" ToolTip="Job profile" />
+                                <DatePicker SelectedDate="{Binding FromDate}" Margin="0,0,4,4" ToolTip="From date" />
+                                <DatePicker SelectedDate="{Binding ToDate}" Margin="0,0,0,4" ToolTip="To date" />
+                                <ComboBox ItemsSource="{Binding Tags}" SelectedItem="{Binding TagFilter}" Margin="0,0,4,4" ToolTip="Tag" />
+                                <ComboBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" Margin="0,0,0,4" ToolTip="Sort order" />
+                            </UniformGrid>
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearFiltersCommand}" Margin="6,0,0,0" />
+                                <ui:Button DockPanel.Dock="Right" Content="Apply" Command="{Binding ApplyFiltersCommand}" Margin="6,0,0,0" />
+                                <CheckBox Content="Favorites only" IsChecked="{Binding FavoritesOnly}" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ChevronRight24}" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNext}" ToolTip="Next page" />
+                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ChevronLeft24}" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanPrevious}" ToolTip="Previous page" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding PageText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0" />
+                </DockPanel>
+                <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent"
+                         VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sessions">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,3">
+                                <TextBlock DockPanel.Dock="Right" Text="★" FontSize="14" Foreground="{DynamicResource App.Warning}" Margin="6,0,0,0"
+                                           Visibility="{Binding Metadata.Favorite, Converter={StaticResource BoolToVis}}" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Session.Name}" FontWeight="SemiBold" Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0">
+                                        <Run Text="{Binding Session.StartedUtc, Converter={StaticResource LocalTime}, Mode=OneWay}" />
+                                        <Run Text=" · " /><Run Text="{Binding Session.Kind, Mode=OneWay}" />
+                                        <Run Text=" · " /><Run Text="{Binding SegmentCount, Mode=OneWay}" /><Run Text=" lines · " />
+                                        <Run Text="{Binding SuggestionCount, Mode=OneWay}" /><Run Text=" suggestions" />
+                                    </TextBlock>
+                                    <TextBlock Text="Interrupted (app closed unexpectedly)" Margin="0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource WarningText}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Metadata.Status}" Value="Interrupted">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- Detail -->
+        <Border Grid.Column="2" Style="{StaticResource PageCard}" Margin="0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Select a session to review it." Style="{StaticResource Hint}"
+                           Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+                <StackPanel DockPanel.Dock="Top" Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="{Binding DetailSummary}" Style="{StaticResource Hint}" Margin="0,0,0,6" />
+                    <Border Style="{StaticResource WarningBanner}" Visibility="{Binding IsInterrupted, Converter={StaticResource BoolToVis}}">
+                        <TextBlock TextWrapping="Wrap" Text="This session was interrupted (the app closed while it was running). Saved transcript lines and completed suggestions are kept; recording was not resumed. Review it, or delete it if it is incomplete." />
+                    </Border>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ui:Button Content="Export…" Appearance="Primary" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding ExportCommand}" Margin="6,0,0,0" />
+                            <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteCommand}" Margin="6,0,0,0" />
+                        </StackPanel>
+                        <CheckBox DockPanel.Dock="Left" Content="★ Favorite" IsChecked="{Binding Favorite}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <ui:TextBox PlaceholderText="Session title" Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Session title" />
+                    </DockPanel>
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" />
+                        <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding BusyText}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Style="{StaticResource Hint}" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}" />
+
+                <TabControl Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVis}}">
+                    <TabItem Header="Transcript">
+                        <DockPanel Margin="2,8,2,2">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <ui:Button DockPanel.Dock="Right" Content="Restore original transcript" Command="{Binding ResetCorrectionsCommand}" />
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Text="Correct text, speaker labels and notes; merge, split or remove lines. The original transcription is kept separately and can still be exported. Corrections are not verified experience." />
+                            </DockPanel>
+                            <ListBox ItemsSource="{Binding Transcript}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Transcript lines">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Padding" Value="0" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,10,6" Padding="10,8">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource InsetPanel}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Removed}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource App.TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <ComboBox DockPanel.Dock="Left" Width="130" ItemsSource="{Binding DataContext.Speakers, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedItem="{Binding Speaker}" Margin="0,0,8,0" AutomationProperties.Name="Speaker" />
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                        <ui:Button Icon="{ui:SymbolIcon Save24}" ToolTip="Save correction" Command="{Binding DataContext.SaveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="4,0,0,0" />
+                                                        <ui:Button Icon="{ui:SymbolIcon SplitVertical24}" ToolTip="Split at the cursor position" Command="{Binding DataContext.SplitLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="4,0,0,0" />
+                                                        <ui:Button Icon="{ui:SymbolIcon ArrowJoin20}" ToolTip="Merge with the next line (same speaker)" Command="{Binding DataContext.MergeWithNextCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="4,0,0,0" />
+                                                        <ui:Button Icon="{ui:SymbolIcon EyeOff24}" ToolTip="Remove / bring back this line" Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="4,0,0,0" />
+                                                        <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}" ToolTip="Restore the original line" Command="{Binding DataContext.RestoreLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="4,0,0,0"
+                                                                   Visibility="{Binding IsEdited, Converter={StaticResource BoolToVis}}" />
+                                                    </StackPanel>
+                                                    <TextBox Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="False" FontFamily="{StaticResource ChineseFont}"
+                                                             bh:CaretTracking.Track="True" bh:CaretTracking.CaretIndex="{Binding CaretIndex}" AutomationProperties.Name="Transcript text" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Pinyin}" FontSize="12" Foreground="{DynamicResource App.Interviewer}" TextWrapping="Wrap" Margin="138,2,0,0"
+                                                           Visibility="{Binding Pinyin, Converter={StaticResource NotEmptyToVis}}" />
+                                                <TextBlock Style="{StaticResource Hint}" Margin="138,2,0,0" TextWrapping="Wrap" FontFamily="{StaticResource ChineseFont}" Visibility="{Binding ShowOriginal, Converter={StaticResource BoolToVis}}">
+                                                    <Run Text="Original: " /><Run Text="{Binding OriginalText, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <DockPanel Margin="138,4,0,0">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding RevisionInfo}" Style="{StaticResource Hint}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                    <ui:TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Personal note (optional)" FontSize="12" AutomationProperties.Name="Note" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Header="Suggestions &amp; sources">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="2,8,2,2">
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="No AI suggestions were stored for this session." Style="{StaticResource Hint}"
+                                           Visibility="{Binding Suggestions.Count, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource InsetPanel}" Margin="0,0,0,10" Padding="14,12">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Style="{StaticResource Pill}" VerticalAlignment="Top" Margin="0,1,10,0"
+                                                                Background="{DynamicResource App.InterviewerSoft}" TextElement.Foreground="{DynamicResource App.Interviewer}">
+                                                            <TextBlock Text="QUESTION" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Question}" FontWeight="SemiBold" Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}" />
+                                                    </Grid>
+                                                    <TextBlock Text="AI SUGGESTION (NOT SPOKEN)" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                                                    <Border BorderBrush="{DynamicResource App.Accent}" BorderThickness="3,0,0,0" Padding="12,0,0,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding MandarinText}" Style="{StaticResource Body}" FontSize="14" FontFamily="{StaticResource ChineseFont}"
+                                                                       Visibility="{Binding MandarinText, Converter={StaticResource NotEmptyToVis}}" />
+                                                            <TextBlock Text="{Binding PinyinText}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource App.Interviewer}"
+                                                                       Visibility="{Binding PinyinText, Converter={StaticResource NotEmptyToVis}}" />
+                                                            <TextBlock Text="{Binding EnglishText}" Style="{StaticResource Body}" Margin="0,4,0,0" Foreground="{DynamicResource App.Info}"
+                                                                       Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Expander Margin="0,8,0,0" IsExpanded="False" Visibility="{Binding HasSources, Converter={StaticResource BoolToVis}}">
+                                                        <Expander.Header>
+                                                            <TextBlock Text="{Binding SourcesHeader}" Style="{StaticResource SectionLabel}" Margin="0" />
+                                                        </Expander.Header>
+                                                        <ItemsControl ItemsSource="{Binding Sources}" Margin="0,4,0,0">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel Margin="0,0,0,6">
+                                                                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Body}" FontSize="12.5" FontFamily="{StaticResource ChineseFont}">
+                                                                            <Run Text="{Binding Citation, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" />
+                                                                        </TextBlock>
+                                                                        <TextBlock Style="{StaticResource Hint}" Margin="0" TextWrapping="Wrap">
+                                                                            <Run Text="{Binding Collection, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Location, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Trust, Mode=OneWay}" /><Run Text=" · score " /><Run Text="{Binding Score, Mode=OneWay, StringFormat='0.00'}" />
+                                                                        </TextBlock>
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Expander>
+                                                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0">
+                                                        <Run Text="{Binding Category, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ProviderName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Variant, Mode=OneWay, StringFormat=' · {0}'}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Summary">
+                        <DockPanel Margin="2,8,2,2">
+                            <StackPanel DockPanel.Dock="Top">
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Content="Delete summary" Command="{Binding DeleteSummaryCommand}" Visibility="{Binding HasSummary, Converter={StaticResource BoolToVis}}" Margin="6,0,0,0" />
+                                    <ui:Button DockPanel.Dock="Right" Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditSummaryCommand}" Visibility="{Binding HasSummary, Converter={StaticResource BoolToVis}}" Margin="6,0,0,0" />
+                                    <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding SummaryLanguages}" SelectedItem="{Binding SummaryLanguage}" Width="120" Margin="0,0,8,0" ToolTip="Summary language" />
+                                    <ui:Button DockPanel.Dock="Left" Content="Generate / regenerate summary" Appearance="Primary" Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding GenerateSummaryCommand}" HorizontalAlignment="Left" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding SummaryInfo}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,8" />
+                            </StackPanel>
+                            <Grid>
+                                <DockPanel Visibility="{Binding IsEditingSummary, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <ui:Button Content="Save edited summary" Appearance="Primary" Command="{Binding SaveSummaryEditCommand}" Margin="0,0,8,0" />
+                                        <ui:Button Content="Revert to generated" Command="{Binding RevertSummaryCommand}" />
+                                    </StackPanel>
+                                    <TextBox Text="{Binding SummaryEditText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             FontFamily="{StaticResource ChineseFont}" AutomationProperties.Name="Edit summary" />
+                                </DockPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsEditingSummary, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                                    <StackPanel Margin="0,0,14,0">
+                                        <ItemsControl ItemsSource="{Binding SummarySections}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,0,0,10">
+                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
+                                                        <ItemsControl ItemsSource="{Binding Items}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel Margin="0,0,0,6">
+                                                                        <TextBlock Text="{Binding Mandarin}" Style="{StaticResource Body}" FontFamily="{StaticResource ChineseFont}" Visibility="{Binding Mandarin, Converter={StaticResource NotEmptyToVis}}" />
+                                                                        <TextBlock Text="{Binding Pinyin}" FontSize="12" Foreground="{DynamicResource App.Interviewer}" TextWrapping="Wrap" Visibility="{Binding Pinyin, Converter={StaticResource NotEmptyToVis}}" />
+                                                                        <TextBlock Text="{Binding English}" Style="{StaticResource Body}" Visibility="{Binding English, Converter={StaticResource NotEmptyToVis}}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Header="Details">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="2,8,14,2" MaxWidth="720" HorizontalAlignment="Left">
+                                <UniformGrid Columns="2">
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Company" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Role / position" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Candidate profile" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding CandidateOptions}" SelectedItem="{Binding Candidate}" DisplayMemberPath="Label" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Job profile" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding JobOptions}" SelectedItem="{Binding Job}" DisplayMemberPath="Label" /></StackPanel>
+                                </UniformGrid>
+                                <TextBlock Text="Tags (comma separated)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel Style="{StaticResource ButtonRow}">
+                                    <ui:Button Content="Save details" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveDetailsCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

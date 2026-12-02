@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>GameDevInterviewAssistant</AssemblyName>
+    <RootNamespace>InterviewAssistant.App</RootNamespace>
+    <Title>GameDev Interview Assistant</Title>
+    <ApplicationIcon>Resources\AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!--
+    IDE design-time builds (VS Code C# Dev Kit, Visual Studio) also run WPF markup compilation. Sharing
+    obj\ with command-line builds makes them delete each other's generated *.g.cs / *.baml files
+    (CS2001 / BG1002), and VS Code passes a lowercase drive letter, which breaks WPF's incremental cache.
+    Give design-time builds their own intermediate folder.
+  -->
+  <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)designtime\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="AvalonEdit" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="System.Speech" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InterviewAssistant.Core\InterviewAssistant.Core.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Language\InterviewAssistant.Language.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.AI\InterviewAssistant.AI.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Transcription\InterviewAssistant.Transcription.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Audio\InterviewAssistant.Audio.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Knowledge\InterviewAssistant.Knowledge.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Export\InterviewAssistant.Export.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Storage\InterviewAssistant.Storage.csproj" />
+    <ProjectReference Include="..\InterviewAssistant.Windows\InterviewAssistant.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Resources\AppIcon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnitTests" />
+    <InternalsVisibleTo Include="IntegrationTests" />
+  </ItemGroup>
+</Project>

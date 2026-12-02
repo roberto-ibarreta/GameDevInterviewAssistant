@@ -1,0 +1,91 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.InterviewPreparationPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:InterviewPreparationViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource PageCard}" Margin="0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="New report" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="Candidate profile" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding CandidateOptions}" SelectedItem="{Binding Candidate}" DisplayMemberPath="Label" />
+                    <TextBlock Text="Job profile" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding JobOptions}" SelectedItem="{Binding Job}" DisplayMemberPath="Label" />
+                    <TextBlock Text="Report language" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
+                    <TextBlock Text="Seniority" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Seniority, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:Button Content="Generate report" Appearance="Primary" Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding GenerateCommand}" Margin="0,12,0,0" HorizontalAlignment="Stretch" />
+                    <TextBlock Text="{Binding ProviderLine}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="Saved reports" Style="{StaticResource SectionHeader}" Margin="0,18,0,6" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                    <ui:Button Content="Open" Command="{Binding OpenSavedCommand}" Margin="0,0,6,0" />
+                    <ui:Button Content="Delete" Appearance="Danger" Command="{Binding DeleteSavedCommand}" />
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Saved}" SelectedItem="{Binding SelectedSaved}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,3">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Style="{StaticResource Body}" />
+                                <TextBlock Text="{Binding UpdatedUtc, Converter={StaticResource LocalTime}}" Style="{StaticResource Hint}" Margin="0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="2">
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" />
+                    <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding Progress}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource InsetPanel}" Margin="0,8,0,0" Padding="12,8" Visibility="{Binding Message, Converter={StaticResource NotEmptyToVis}}">
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" />
+            </Border>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding Current, Converter={StaticResource NotEmptyToVis}}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <ui:Button Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyCommand}" Margin="0,0,6,0" />
+                    <ui:Button Content="Export Markdown" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding ExportCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Current.Title}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" TextWrapping="Wrap" Visibility="{Binding Current, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}"
+                       Text="Choose a candidate profile and a job, then generate a report. Your verified background, the role summary, the requirements comparison and the Mandarin vocabulary are computed locally; likely questions, talking points, the study plan and questions to ask are AI recommendations." />
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource PageCard}" Margin="0,0,10,10">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <ui:Button DockPanel.Dock="Right" Content="Regenerate" Icon="{ui:SymbolIcon ArrowClockwise24}"
+                                                   Command="{Binding DataContext.RegenerateSectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Border Style="{StaticResource Pill}" DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center"><TextBlock Text="{Binding Kind}" /></Border>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" Margin="0" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Content}" Style="{StaticResource Body}" Margin="0,10,0,0" FontFamily="{StaticResource ChineseFont}" LineHeight="20" />
+                                    <TextBlock Text="{Binding Footer}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

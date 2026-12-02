@@ -1,0 +1,235 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:DashboardViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0" MaxWidth="1120" HorizontalAlignment="Left">
+
+            <!-- Hero -->
+            <Border CornerRadius="14" Padding="24,20" Margin="0,0,0,16" Background="{DynamicResource App.Surface}"
+                    BorderBrush="{DynamicResource App.Border}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <Border Style="{StaticResource Pill}" Margin="0,0,0,10">
+                            <TextBlock Text="{Binding Session.RecordingStatus, Converter={StaticResource Upper}}" />
+                        </Border>
+                        <TextBlock Text="Ready for your next interview" FontSize="20" FontWeight="SemiBold"
+                                   FontFamily="{StaticResource DisplayFont}" Foreground="{DynamicResource App.Text}" />
+                        <TextBlock Text="{Binding LanguageSummary}" Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                   Text="Use live assistance only where AI help is explicitly permitted by the interviewer." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                        <ui:Button Content="Show / hide overlay" Command="{Binding ToggleOverlayCommand}"
+                                   Icon="{ui:SymbolIcon WindowNew24}" Margin="0,0,8,0" Padding="14,8" />
+                        <ui:Button Content="Start session" Appearance="Primary" Command="{Binding StartSessionCommand}"
+                                   Icon="{ui:SymbolIcon Play24}" Padding="16,8" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Stat tiles -->
+            <UniformGrid Columns="4" Margin="0,0,-12,4">
+                <Border Style="{StaticResource PageCard}" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTile}" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="Speaker224" FontSize="18" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="Audio capture" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock Text="{Binding CaptureName}" Style="{StaticResource StatValue}" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding CaptureDetail}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource PageCard}" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTile}" VerticalAlignment="Top" Background="{DynamicResource App.InterviewerSoft}"
+                                TextElement.Foreground="{DynamicResource App.Interviewer}">
+                            <ui:SymbolIcon Symbol="BookOpenMicrophone24" FontSize="18" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="Transcription" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock Text="{Binding TranscriptionName}" Style="{StaticResource StatValue}" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding TranscriptionDetail}" Style="{StaticResource Hint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource PageCard}" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTile}" VerticalAlignment="Top" Background="{DynamicResource App.CandidateSoft}"
+                                TextElement.Foreground="{DynamicResource App.Candidate}">
+                            <ui:SymbolIcon Symbol="BrainCircuit24" FontSize="18" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="AI engine" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock Text="{Binding ProviderName}" Style="{StaticResource StatValue}" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding ProviderSummary}" Style="{StaticResource Hint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource PageCard}" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTile}" VerticalAlignment="Top" Background="{DynamicResource App.WarningSoft}"
+                                TextElement.Foreground="{DynamicResource App.Warning}">
+                            <ui:SymbolIcon Symbol="History24" FontSize="18" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="Stored sessions" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock Text="{Binding SessionCount}" Style="{StaticResource StatValue}" Margin="0,2,0,0" />
+                            <TextBlock Text="Kept locally in SQLite" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
+            <!-- Quick start -->
+            <TextBlock Text="QUICK START" Style="{StaticResource SectionLabel}" />
+            <UniformGrid Columns="3" Margin="0,0,-12,10">
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding OpenSetupCommand}">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Wand24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Setup guide" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Step-by-step setup: audio, providers, language, profiles. Skip anything and finish later." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Providers">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="BrainCircuit24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Connect an AI provider" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Claude, OpenAI, DeepSeek, Ollama or any OpenAI-compatible endpoint." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Audio">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="Headset24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Test your audio" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Check microphone and system audio levels before the call." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Prompt">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="DocumentEdit24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Tune the prompt" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Edit and test prompt profiles against sample questions." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Language">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="LocalLanguage24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Bilingual answers" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="English, Mandarin and Pinyin display options." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Transcription">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="BookOpenMicrophone24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Speech recognition" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Choose the transcription model and vocabulary hints." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource CardButton}" Margin="0,0,12,12" Command="{Binding NavigateCommand}" CommandParameter="Privacy">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="ShieldLock24" FontSize="18" />
+                        </Border>
+                        <TextBlock Text="Privacy &amp; retention" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Text="Decide what is stored and for how long." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Recent sessions -->
+                <Border Style="{StaticResource PageCard}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="View all"
+                                    Command="{Binding NavigateCommand}" CommandParameter="History" />
+                            <TextBlock Text="Recent sessions" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="No sessions yet. Start a session to see it here." Style="{StaticResource Hint}"
+                                   Visibility="{Binding RecentSessions.Count, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}" />
+                        <ItemsControl ItemsSource="{Binding RecentSessions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource InsetPanel}" Margin="0,4,0,0" Padding="12,9">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon Symbol="ChatMultiple24" FontSize="16" Foreground="{DynamicResource App.Accent}" Margin="0,0,10,0" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Session.Name}" Style="{StaticResource Body}" FontWeight="Medium" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                                <TextBlock Style="{StaticResource Hint}" Margin="0,1,0,0">
+                                                    <Run Text="{Binding SegmentCount, Mode=OneWay}" /><Run Text=" transcript lines · " /><Run Text="{Binding SuggestionCount, Mode=OneWay}" /><Run Text=" suggestions" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding Session.StartedUtc, Converter={StaticResource LocalTime}}"
+                                                       Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Appearance -->
+                <Border Grid.Column="2" Style="{StaticResource PageCard}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Appearance" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="Theme" Style="{StaticResource FieldLabel}" Margin="0,0,0,5" />
+                        <ComboBox ItemsSource="{Binding Themes}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Theme}" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="Follow Windows (the default) switches between dark and light with your system app mode." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

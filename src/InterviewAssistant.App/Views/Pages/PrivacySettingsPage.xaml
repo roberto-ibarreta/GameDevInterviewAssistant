@@ -1,0 +1,107 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.PrivacySettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PrivacySettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0" MaxWidth="900" HorizontalAlignment="Left">
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Presentation privacy mode" Style="{StaticResource SectionHeader}" />
+                    <ui:ToggleSwitch IsChecked="{Binding State.PrivacyMode}" Content="Hide captions and suggestions in the overlay and session page" />
+                    <TextBlock Text="Turn this on before screen sharing. A global hotkey can be set on the Overlay page." Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Screen-sharing checklist" Style="{StaticResource SectionHeader}" />
+                    <ItemsControl ItemsSource="{Binding ScreenShareChecklist}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Done}" Margin="0,3">
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Data retention" Style="{StaticResource SectionHeader}" />
+                    <ui:ToggleSwitch IsChecked="{Binding StoreTranscripts}" Content="Store transcripts in session history" />
+                    <ui:ToggleSwitch IsChecked="{Binding StoreSuggestions}" Content="Store coaching suggestions in session history" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding LogSensitiveContent}" Content="Write transcript text to log files (debugging only; off by default)" Margin="0,10,0,0" />
+                    <TextBlock Text="Delete sessions older than (days, 0 = keep until deleted)" Style="{StaticResource FieldLabel}" />
+                    <ui:NumberBox Value="{Binding RetentionDays}" Minimum="0" Maximum="3650" MaxDecimalPlaces="0" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="Retention is applied at application start." Style="{StaticResource Hint}" />
+                    <StackPanel Style="{StaticResource ButtonRow}">
+                        <ui:Button Content="Save" Appearance="Primary" Command="{Binding SaveCommand}" Icon="{ui:SymbolIcon Save24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Delete all sessions…" Appearance="Danger" Command="{Binding DeleteAllSessionsCommand}" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Delete profiles &amp; knowledge data…" Appearance="Danger" Command="{Binding DeleteAllKnowledgeDataCommand}" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Open data folder" Command="{Binding OpenDataFolderCommand}" Icon="{ui:SymbolIcon Folder24}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Hint}" />
+                    <TextBlock Text="{Binding DataFolder, StringFormat='Data folder: {0}'}" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="What leaves this computer (current settings)" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="{Binding TransmissionSummary}" Style="{StaticResource Body}" TextWrapping="Wrap" LineHeight="20" Margin="0,6,0,0" />
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                               Text="Recording consent and AI authorization are confirmed for every session on the Interview Session page; transcription-only mode never calls an AI model. Raw audio is never stored." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Backup and restore" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                               Text="A backup contains settings, sessions, transcripts and corrections, summaries, prompt profiles and versions, candidate and job profiles, knowledge collections and documents, terminology and mock interviews. API keys are never included (they are protected for this Windows account); re-enter them after restoring elsewhere." />
+                    <TextBlock Text="Password (optional; encrypts the backup — it cannot be recovered if lost)" Style="{StaticResource FieldLabel}" />
+                    <ui:PasswordBox Password="{Binding BackupPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="Backup password" />
+                    <CheckBox Content="When restoring, also restore settings" IsChecked="{Binding RestoreSettings}" Margin="0,8,0,0" />
+                    <StackPanel Style="{StaticResource ButtonRow}">
+                        <ui:Button Content="Create backup…" Appearance="Primary" Icon="{ui:SymbolIcon Archive24}" Command="{Binding CreateBackupCommand}" IsEnabled="{Binding BackupBusy, Converter={StaticResource Not}}" Margin="0,0,6,0" />
+                        <ui:Button Content="Validate backup…" Command="{Binding ValidateBackupCommand}" IsEnabled="{Binding BackupBusy, Converter={StaticResource Not}}" Margin="0,0,6,0" />
+                        <ui:Button Content="Restore backup…" Appearance="Danger" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding BackupBusy, Converter={StaticResource Not}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Clean up" Style="{StaticResource SectionHeader}" />
+                    <StackPanel Style="{StaticResource ButtonRow}">
+                        <ui:Button Content="Clear diagnostic logs" Command="{Binding ClearLogsCommand}" Margin="0,0,6,0" />
+                        <ui:Button Content="Clear temporary files" Command="{Binding ClearTemporaryFilesCommand}" Margin="0,0,6,0" />
+                        <ui:Button Content="Delete stored API keys…" Appearance="Danger" Command="{Binding DeleteCredentialsCommand}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Deleting compacts the database so deleted text is not left in free pages, but no software can guarantee forensic erasure on SSDs, in Windows file history, cloud sync or other backups." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="How your data is handled" Style="{StaticResource SectionHeader}" />
+                    <ItemsControl ItemsSource="{Binding Facts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat='•  {0}'}" Style="{StaticResource Body}" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

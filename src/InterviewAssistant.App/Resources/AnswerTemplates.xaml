@@ -1,0 +1,195 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:state="clr-namespace:InterviewAssistant.App.State">
+
+    <!-- One aligned sentence. Pinyin sits directly below its own Mandarin sentence. -->
+    <DataTemplate x:Key="AlignedPairTemplate" DataType="{x:Type state:AnswerPairViewModel}">
+        <StackPanel Margin="0,0,0,10">
+            <TextBlock Text="{Binding English}" FontSize="{Binding Display.EnglishFontSize}" TextWrapping="Wrap" LineHeight="22"
+                       Foreground="{DynamicResource App.Text}"
+                       Visibility="{Binding ShowEnglishTop, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3" />
+            <StackPanel Visibility="{Binding ShowMandarinBlock, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding Mandarin}" FontSize="{Binding Display.MandarinFontSize}" TextWrapping="Wrap"
+                           FontFamily="{StaticResource ChineseFont}" Foreground="{DynamicResource App.Text}" />
+                <TextBlock Text="{Binding PinyinText}" FontSize="{Binding Display.PinyinFontSize}" TextWrapping="Wrap"
+                           Foreground="{Binding Display.PinyinBrush}" ToolTip="{Binding PinyinToolTip}"
+                           Visibility="{Binding ShowPinyinLine, Converter={StaticResource BoolToVis}}" Margin="0,2,0,0" />
+            </StackPanel>
+            <TextBlock Text="{Binding English}" FontSize="{Binding Display.EnglishFontSize}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource App.Info}"
+                       Visibility="{Binding ShowEnglishBottom, Converter={StaticResource BoolToVis}}" Margin="0,3,0,0" />
+            <TextBlock Text="translation missing for this sentence" FontSize="10.5" FontStyle="Italic" Margin="0,2,0,0"
+                       Foreground="{DynamicResource App.Warning}"
+                       Visibility="{Binding MissingTranslation, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Paragraph mode (alignment off): Mandarin sentence + its Pinyin, English shown separately. -->
+    <DataTemplate x:Key="MandarinOnlyPairTemplate" DataType="{x:Type state:AnswerPairViewModel}">
+        <StackPanel Margin="0,0,0,6" Visibility="{Binding ShowMandarinBlock, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding Mandarin}" FontSize="{Binding Display.MandarinFontSize}" TextWrapping="Wrap"
+                       FontFamily="{StaticResource ChineseFont}" Foreground="{DynamicResource App.Text}" />
+            <TextBlock Text="{Binding PinyinText}" FontSize="{Binding Display.PinyinFontSize}" TextWrapping="Wrap"
+                       Foreground="{Binding Display.PinyinBrush}" ToolTip="{Binding PinyinToolTip}"
+                       Visibility="{Binding ShowPinyinLine, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="AnswerBodyTemplate" DataType="{x:Type state:AnswerViewModel}">
+        <StackPanel>
+            <!-- Aligned mode -->
+            <ItemsControl ItemsSource="{Binding Sentences}" ItemTemplate="{StaticResource AlignedPairTemplate}"
+                          Visibility="{Binding Display.SentenceAlignment, Converter={StaticResource BoolToVis}}" />
+            <!-- Paragraph mode -->
+            <StackPanel Visibility="{Binding Display.ParagraphMode, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding EnglishParagraph}" FontSize="{Binding Display.EnglishFontSize}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Foreground="{DynamicResource App.Text}"
+                           Visibility="{Binding Display.ParagraphEnglishTop, Converter={StaticResource BoolToVis}}" />
+                <ItemsControl ItemsSource="{Binding Sentences}" ItemTemplate="{StaticResource MandarinOnlyPairTemplate}" />
+                <TextBlock Text="{Binding EnglishParagraph}" FontSize="{Binding Display.EnglishFontSize}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource App.Info}"
+                           Visibility="{Binding Display.ParagraphEnglishBottom, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Small uppercase heading inside an answer card. -->
+    <Style x:Key="AnswerSectionLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,8,0,6" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+    </Style>
+
+    <!-- Full answer card: question, body, concepts, follow-ups, status and latency. -->
+    <DataTemplate x:Key="AnswerTemplate" DataType="{x:Type state:AnswerViewModel}">
+        <Border Background="{DynamicResource App.SurfaceRaised}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                CornerRadius="12" Padding="16,14">
+            <StackPanel>
+                <!-- Header: question + status -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Pill}" VerticalAlignment="Top" Margin="0,1,10,0"
+                            Background="{DynamicResource App.InterviewerSoft}" TextElement.Foreground="{DynamicResource App.Interviewer}">
+                        <TextBlock Text="QUESTION" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Question.Text}" FontWeight="SemiBold" TextWrapping="Wrap" FontSize="13.5"
+                               FontFamily="{StaticResource ChineseFont}" Foreground="{DynamicResource App.Text}" />
+                    <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="11.5" Margin="10,2,0,0"
+                               Foreground="{DynamicResource App.TextMuted}" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Border Style="{StaticResource Pill}" Margin="0,0,6,0" Visibility="{Binding Variant, Converter={StaticResource NotEmptyToVis}}">
+                        <TextBlock Text="{Binding Variant}" />
+                    </Border>
+                    <Border Style="{StaticResource Pill}" Background="{DynamicResource App.WarningSoft}" TextElement.Foreground="{DynamicResource App.Warning}"
+                            Visibility="{Binding IsMock, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="MOCK RESPONSE · canned demo text, not generated by an AI model" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Suggested answer -->
+                <Border BorderBrush="{DynamicResource App.Accent}" BorderThickness="3,0,0,0" Padding="12,2,0,0" Margin="0,0,0,2">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource AnswerBodyTemplate}" />
+                </Border>
+
+                <StackPanel Visibility="{Binding Display.ShowConcepts, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Visibility="{Binding Concepts.Count, Converter={StaticResource NotEmptyToVis}}">
+                        <TextBlock Text="REFERENCE NOTES (FOR YOU, NOT TO SAY ALOUD)" Style="{StaticResource AnswerSectionLabel}" />
+                        <Border Background="{DynamicResource App.AccentSoft}" CornerRadius="9" Padding="12,10,12,2">
+                            <ItemsControl ItemsSource="{Binding Concepts}" ItemTemplate="{StaticResource AlignedPairTemplate}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Visibility="{Binding FollowUps.Count, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="POSSIBLE FOLLOW-UP" Style="{StaticResource AnswerSectionLabel}" />
+                    <Border Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                            CornerRadius="9" Padding="12,10,12,2">
+                        <ItemsControl ItemsSource="{Binding FollowUps}" ItemTemplate="{StaticResource AlignedPairTemplate}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Visibility="{Binding Clarifications.Count, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="CLARIFYING QUESTION YOU COULD ASK" Style="{StaticResource AnswerSectionLabel}" />
+                    <Border Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                            CornerRadius="9" Padding="12,10,12,2">
+                        <ItemsControl ItemsSource="{Binding Clarifications}" ItemTemplate="{StaticResource AlignedPairTemplate}" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Source inspection panel: knowledge used for this answer (collapsed by default). -->
+                <Expander Margin="0,8,0,0" IsExpanded="False">
+                    <Expander.Visibility>
+                        <MultiBinding Converter="{StaticResource AllTrueToVis}">
+                            <Binding Path="Display.ShowSources" />
+                            <Binding Path="HasKnowledgeInfo" />
+                        </MultiBinding>
+                    </Expander.Visibility>
+                    <Expander.Header>
+                        <TextBlock Text="{Binding SourcesHeader}" Style="{StaticResource AnswerSectionLabel}" Margin="0" />
+                    </Expander.Header>
+                    <StackPanel Margin="0,4,0,0">
+                        <ItemsControl ItemsSource="{Binding Sources}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.Text}" FontSize="12.5" FontFamily="{StaticResource ChineseFont}">
+                                            <Run Text="{Binding Citation, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" /><Run Text=" › " /><Run Text="{Binding Heading, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" FontSize="11.5">
+                                            <Run Text="{Binding Collection, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Location, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding TrustLabel, Mode=OneWay}" />
+                                            <Run Text=" · " /><Run Text="{Binding Version, Mode=OneWay}" /><Run Text=" · score " /><Run Text="{Binding Score, Mode=OneWay, StringFormat='0.00'}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Excerpt}" TextWrapping="Wrap" Foreground="{DynamicResource App.TextSecondary}" FontSize="12" FontFamily="{StaticResource ChineseFont}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding KnowledgeNote}" TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" FontSize="11.5"
+                                   Visibility="{Binding KnowledgeNote, Converter={StaticResource NotEmptyToVis}}" />
+                    </StackPanel>
+                </Expander>
+
+                <Border Style="{StaticResource WarningBanner}" Margin="0,10,0,0" Background="{DynamicResource App.DangerSoft}" BorderBrush="{DynamicResource App.Danger}"
+                        Visibility="{Binding Error, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Visibility="{Binding RawLines.Count, Converter={StaticResource NotEmptyToVis}}" Margin="0,6,0,0">
+                    <TextBlock Text="OUTPUT THAT DID NOT FOLLOW THE BILINGUAL FORMAT" Style="{StaticResource AnswerSectionLabel}" />
+                    <ItemsControl ItemsSource="{Binding RawLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{Binding DataContext.Display.EnglishFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                           Foreground="{DynamicResource App.Text}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Footer: metrics + regenerate -->
+                <StackPanel Margin="0,12,0,0">
+                    <TextBlock Text="{Binding MetricsText}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"
+                               FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource App.TextMuted}" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <WrapPanel.Visibility>
+                            <MultiBinding Converter="{StaticResource AllTrueToVis}">
+                                <Binding Path="CanRegenerate" />
+                                <Binding Path="IsStreaming" Converter="{StaticResource Not}" />
+                            </MultiBinding>
+                        </WrapPanel.Visibility>
+                        <Button Style="{StaticResource GhostButton}" Content="Shorter" Command="{Binding ShorterCommand}" Margin="0,0,6,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="More detail" Command="{Binding MoreDetailCommand}" Margin="0,0,6,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Alternative" Command="{Binding AlternativeCommand}" Margin="0,0,6,0"
+                                ToolTip="Explain it from a different angle" />
+                        <Button Style="{StaticResource GhostButton}" Content="Clarifying questions" Command="{Binding ClarifyCommand}"
+                                ToolTip="Suggest questions you could ask the interviewer before answering" />
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

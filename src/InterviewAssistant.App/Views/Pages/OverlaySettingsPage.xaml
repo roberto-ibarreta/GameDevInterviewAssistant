@@ -1,0 +1,53 @@
+<UserControl x:Class="InterviewAssistant.App.Views.Pages.OverlaySettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InterviewAssistant.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:OverlaySettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0" MaxWidth="900" HorizontalAlignment="Left">
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button Content="Show overlay" Appearance="Primary" Command="{Binding ShowOverlayCommand}" Icon="{ui:SymbolIcon WindowNew24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Hide overlay" Command="{Binding HideOverlayCommand}" Margin="0,0,6,0" />
+                        <ui:Button Content="Reset position" Command="{Binding ResetPositionCommand}" Icon="{ui:SymbolIcon ArrowReset24}" Margin="0,0,6,0" />
+                        <ui:Button Content="Restore defaults" Command="{Binding RestoreDefaultsCommand}" Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
+                                   ToolTip="Restore every overlay setting, hotkey, size and position to its default" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Opacity, StringFormat='Overall opacity: {0:P0}'}" />
+                    <Slider Minimum="0.2" Maximum="1" Value="{Binding Opacity}" SmallChange="0.05" LargeChange="0.1" AutomationProperties.Name="Overall opacity" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding BackgroundOpacity, StringFormat='Background opacity: {0:P0} (text stays solid)'}" />
+                    <Slider Minimum="0.3" Maximum="1" Value="{Binding BackgroundOpacity}" SmallChange="0.05" LargeChange="0.1" AutomationProperties.Name="Background opacity" />
+                    <ui:ToggleSwitch IsChecked="{Binding LockPosition}" Content="Lock position and size (also the lock button on the overlay)" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding AutoScroll}" Content="Follow streaming answers (scrolling up pauses until you scroll back down)" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding Compact}" Content="Compact layout (answer sentences only)" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding AlwaysOnTop}" Content="Always on top" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding AvoidFocusStealing}" Content="Don't take keyboard focus when clicked" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding ShowCandidateCaptions}" Content="Show my own captions" Margin="0,10,0,0" />
+                    <ui:ToggleSwitch IsChecked="{Binding ShowConcepts}" Content="Show key technical concepts" Margin="0,10,0,0" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CaptionFontSize, StringFormat='Caption font size: {0:F0}'}" />
+                    <Slider Minimum="8" Maximum="48" Value="{Binding CaptionFontSize}" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Caption font size" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CaptionLineSpacing, StringFormat='Caption line spacing: {0:0.00}×'}" />
+                    <Slider Minimum="1" Maximum="2" Value="{Binding CaptionLineSpacing}" TickFrequency="0.05" IsSnapToTickEnabled="True" AutomationProperties.Name="Caption line spacing" />
+                    <TextBlock Text="Answer font sizes and Pinyin color are on the Language &amp; Dialogue page." Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Text="Global keyboard shortcuts" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="Show / hide overlay" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding ToggleHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="Toggle presentation privacy mode" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding PrivacyHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding HotkeyError}" Style="{StaticResource WarningText}" Visibility="{Binding HotkeyError, Converter={StaticResource NotEmptyToVis}}" />
+                    <TextBlock Text="{Binding Hotkeys.Status}" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
