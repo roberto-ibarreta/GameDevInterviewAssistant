@@ -1,6 +1,6 @@
 # Installation guide
 
-GameDev Interview Assistant 0.9.0-beta.2 is a **prerelease** for beta testing. It is **not code-signed**.
+GameDev Interview Assistant 0.9.0-beta.3 is a **prerelease** for beta testing. It is **not code-signed**.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ GameDev Interview Assistant 0.9.0-beta.2 is a **prerelease** for beta testing. I
 
 ## Option 1: Portable ZIP (available)
 
-`GameDevInterviewAssistant-0.9.0-beta.2-win-x64-portable.zip`
+`GameDevInterviewAssistant-0.9.0-beta.3-win-x64-portable.zip`
 
 1. Check the download (see [Verify the download](#verify-the-download)).
 2. Extract it to a folder you can write to, for example `C:\Tools\GameDevInterviewAssistant`. Do not use
@@ -29,7 +29,7 @@ after copying the folder to another PC or user, enter the keys again.
 
 ## Option 2: Installer
 
-`GameDevInterviewAssistant-0.9.0-beta.2-win-x64-setup.exe`, built from `installer/GameDevInterviewAssistant.iss`
+`GameDevInterviewAssistant-0.9.0-beta.3-win-x64-setup.exe`, built from `installer/GameDevInterviewAssistant.iss`
 (Inno Setup 6) by `scripts/build-installer.ps1`. It is built in GitHub Actions (Inno Setup is not installed on the
 development PC). There, it was installed silently for the current user, the installed app passed the start-up
 smoke test, and it was uninstalled silently (GitHub Actions run 46859424619 (2026-12-02, windows-latest)). The interactive wizard, upgrade over an older
@@ -52,7 +52,7 @@ Each release folder contains `SHA256SUMS.txt` and `release-manifest.json`. The m
 build time, SDK, test summary, smoke-test results and every artifact's SHA-256. Check a file in PowerShell:
 
 ```powershell
-Get-FileHash .\GameDevInterviewAssistant-0.9.0-beta.2-win-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\GameDevInterviewAssistant-0.9.0-beta.3-win-x64-portable.zip -Algorithm SHA256
 ```
 
 The hash must match the line in `SHA256SUMS.txt`, and you should get that file from the same trusted place
@@ -127,7 +127,7 @@ The version is set once, in `Directory.Build.props` (`VersionPrefix` and `Versio
 `.github/workflows/release.yml` runs the same scripts on a GitHub-hosted Windows runner:
 
 1. Set the version in `Directory.Build.props` and add its section to `CHANGELOG.md`.
-2. Push a matching tag, for example `git tag v0.9.0-beta.2 && git push origin v0.9.0-beta.2`.
+2. Push a matching tag, for example `git tag v0.9.0-beta.3 && git push origin v0.9.0-beta.3`.
 3. The workflow then:
    - runs the tests;
    - publishes the app and builds the portable ZIP;
