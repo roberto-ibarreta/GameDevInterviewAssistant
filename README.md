@@ -5,7 +5,7 @@ game-development interview preparation: mock interviews, real-time transcription
 (English / Mandarin with Pinyin) technical coaching, **authorized** live interview assistance, and
 post-interview review.
 
-> **Status: 0.9.0-beta.3 — ready for beta testing, not production-ready.** Milestone 5 added transcript
+> **Status: 0.9.0-beta.4 — ready for beta testing, not production-ready.** Milestone 5 added transcript
 > export (TXT, Markdown, JSON, CSV, SRT, DOCX, PDF with Chinese and Pinyin), searchable session history with
 > transcript corrections and AI summaries, backup / restore, crash recovery, onboarding, diagnostics, overlay
 > improvements, measured performance and long-session stability, and release tooling (portable ZIP, installer
