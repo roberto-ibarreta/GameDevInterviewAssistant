@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/). The version is s
 `docs/ACCEPTANCE_TEST_PLAN.md`, including the ones that need real providers, real meeting audio and a built
 installer. Until then releases are prereleases.
 
-## [Unreleased]
+## [0.9.0-beta.5] — 2026-12-05 (beta; unsigned)
 
 ### Added
 - **Live Coding session** (Workspace → Live Coding). It listens to the interviewer and you, captures the active
