@@ -111,7 +111,22 @@ public interface ITranscriptionProviderFactory
     ITranscriptionProvider Create(Settings.TranscriptionSettings settings);
 }
 
-public sealed record LlmMessage(LlmRole Role, string Content);
+public sealed record LlmMessage(LlmRole Role, string Content)
+{
+    /// <summary>
+    /// Images sent before the text of a user message (e.g. screenshots). Untrusted content, like transcripts.
+    /// Adapters that cannot send images refuse the request (<see cref="LlmErrorKind.Configuration"/>) instead of
+    /// silently dropping them.
+    /// </summary>
+    public IReadOnlyList<LlmImage> Images { get; init; } = [];
+}
+
+/// <summary>An encoded image (PNG or JPEG) attached to a message.</summary>
+public sealed record LlmImage(byte[] Data, string MediaType)
+{
+    public const string Png = "image/png";
+    public const string Jpeg = "image/jpeg";
+}
 
 public enum LlmRole { User, Assistant }
 

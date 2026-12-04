@@ -13,7 +13,7 @@ namespace InterviewAssistant.Storage;
 public sealed class SqliteSessionRepository : ISessionRepository
 {
     /// <summary>v1: sessions, transcript, suggestions. v2 (M3): prompt profiles + versions. v3: suggestion lifecycle. v4 (M4): knowledge, profiles, mock interviews. v5 (M5): session metadata, transcript edits, summaries.</summary>
-    public const int SchemaVersion = 5;
+    public const int SchemaVersion = 6;
     private readonly string _connectionString;
     private readonly string _databasePath;
 
@@ -165,6 +165,23 @@ public sealed class SqliteSessionRepository : ISessionRepository
             await Exec(c, SchemaV5.Sql, ct, tx5).ConfigureAwait(false);
             await tx5.CommitAsync(ct).ConfigureAwait(false);
         }
+        if (version < 6)
+        {
+            // Live Coding: the suggested code is stored with its suggestion (additive, nullable).
+            await using var tx6 = (SqliteTransaction)await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+            // Idempotent: a database whose version number was rolled back may already have the columns.
+            foreach (var column in new[] { "code", "code_language" })
+            {
+                await using var has = c.CreateCommand();
+                has.Transaction = tx6;
+                has.CommandText = "SELECT COUNT(*) FROM pragma_table_info('suggestions') WHERE name = $n;";
+                has.Parameters.AddWithValue("$n", column);
+                if (Convert.ToInt32(await has.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                    await Exec(c, $"ALTER TABLE suggestions ADD COLUMN {column} TEXT NULL;", ct, tx6).ConfigureAwait(false);
+            }
+            await Exec(c, "PRAGMA user_version = 6;", ct, tx6).ConfigureAwait(false);
+            await tx6.CommitAsync(ct).ConfigureAwait(false);
+        }
         // Crash recovery: a session that never ended was interrupted (the app runs as a single instance,
         // so no other process can own an open session at start-up). Recording is never resumed.
         // The end time stays empty (it is unknown); the status says why.
@@ -246,7 +263,8 @@ public sealed class SqliteSessionRepository : ISessionRepository
         cmd.CommandText = """
             UPDATE suggestions SET english = $en, mandarin = $zh, pinyin = $py, provider = $provider, model = $model,
                 first_token_ms = $ft, first_useful_ms = $fu, complete_ms = $cm, pinyin_ms = $pm, status = $status,
-                completed_utc = $completed, input_tokens = $in, output_tokens = $out, cost_usd = $cost, error = $error
+                completed_utc = $completed, input_tokens = $in, output_tokens = $out, cost_usd = $cost, error = $error,
+                code = $code, code_language = $codelang
             WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id);
@@ -262,9 +280,9 @@ public sealed class SqliteSessionRepository : ISessionRepository
             INSERT INTO suggestions(session_id, question_id, question, category, english, mandarin, pinyin, provider, model,
                                     created_utc, first_token_ms, first_useful_ms, complete_ms, pinyin_ms,
                                     status, dialogue_type, prompt_profile_id, prompt_version, answer_language, variant,
-                                    requested_utc, completed_utc, input_tokens, output_tokens, cost_usd, error)
+                                    requested_utc, completed_utc, input_tokens, output_tokens, cost_usd, error, code, code_language)
             VALUES ($sid, $qid, $q, $cat, $en, $zh, $py, $provider, $model, $created, $ft, $fu, $cm, $pm,
-                    $status, $dialogue, $profile, $pversion, $lang, $variant, $requested, $completed, $in, $out, $cost, $error);
+                    $status, $dialogue, $profile, $pversion, $lang, $variant, $requested, $completed, $in, $out, $cost, $error, $code, $codelang);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$sid", s.SessionId);
@@ -299,6 +317,8 @@ public sealed class SqliteSessionRepository : ISessionRepository
         cmd.Parameters.AddWithValue("$out", (object?)s.OutputTokens ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$cost", s.EstimatedCostUsd is { } cost ? cost.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
         cmd.Parameters.AddWithValue("$error", (object?)s.Error ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$code", (object?)s.Code ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$codelang", (object?)s.CodeLanguage ?? DBNull.Value);
     }
 
     public async Task<SessionRecord?> GetSessionAsync(string sessionId, CancellationToken ct = default)
@@ -339,7 +359,7 @@ public sealed class SqliteSessionRepository : ISessionRepository
             SELECT id, session_id, question_id, question, category, english, mandarin, pinyin, provider, model, created_utc,
                    first_token_ms, first_useful_ms, complete_ms, pinyin_ms,
                    status, dialogue_type, prompt_profile_id, prompt_version, answer_language, variant,
-                   requested_utc, completed_utc, input_tokens, output_tokens, cost_usd, error
+                   requested_utc, completed_utc, input_tokens, output_tokens, cost_usd, error, code, code_language
             FROM suggestions WHERE session_id = $id ORDER BY id;
             """;
         cmd.Parameters.AddWithValue("$id", sessionId);
@@ -366,6 +386,8 @@ public sealed class SqliteSessionRepository : ISessionRepository
                 OutputTokens = I(24),
                 EstimatedCostUsd = S(25) is { } cost ? decimal.Parse(cost, CultureInfo.InvariantCulture) : null,
                 Error = S(26),
+                Code = S(27),
+                CodeLanguage = S(28),
             });
         }
         return list;

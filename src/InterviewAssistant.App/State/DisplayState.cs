@@ -18,7 +18,9 @@ public sealed partial class DisplayState : ObservableObject
     [ObservableProperty] private bool _mandarinFirst = true;
     [ObservableProperty] private bool _sentenceAlignment = true;
     [ObservableProperty] private PinyinFormat _pinyinFormat = PinyinFormat.ToneMarks;
-    [ObservableProperty] private double _englishFontSize = 16;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CodeFontSize))]
+    private double _englishFontSize = 16;
     [ObservableProperty] private double _mandarinFontSize = 18;
     [ObservableProperty] private double _pinyinFontSize = 13;
     [ObservableProperty] private Brush _pinyinBrush = Brushes.LightSkyBlue;
@@ -55,6 +57,9 @@ public sealed partial class DisplayState : ObservableObject
         PinyinFormat = format;
         ShowPinyin = showPinyin;
     }
+
+    /// <summary>Live Coding code text: a little smaller than the answer text so typical lines fit the overlay.</summary>
+    public double CodeFontSize => Math.Max(10, EnglishFontSize - 3.5);
 
     /// <summary>English shown before Mandarin.</summary>
     public bool EnglishFirst => !MandarinFirst;

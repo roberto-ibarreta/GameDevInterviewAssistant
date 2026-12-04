@@ -31,6 +31,7 @@ to log files.
 | One resume or job description, up to 12,000 characters | the AI provider named in the confirmation dialog | only when you start *Extract with AI…*, which requires *Allow AI extraction* |
 | Chunk text of the enabled collections, and each question | the embedding endpoint | only with an OpenAI-compatible embedding provider; a non-localhost endpoint additionally requires *Allow a remote embedding endpoint* |
 | Microphone audio (voice answers) | your transcription provider | only in voice mode, with recording consent |
+| Live Coding: screenshots of the active window you captured (PNG, at most 10, long edge ≤ 1568 px), window titles, recent conversation and the previous suggested code | the AI provider named on the Live Coding page (Claude, or an OpenAI-compatible provider with *Model accepts images* on) | only when you capture with the hotkey or press *Suggest now* / when the interviewer asks a question, in a Live Coding session with AI assistance authorized. Screenshots are held in memory and never written to disk |
 
 Not sent: whole document collections (only the selected snippets), whole private repositories, or
 unverified or rejected facts as experience. Retrieval itself runs locally, and links inside imported

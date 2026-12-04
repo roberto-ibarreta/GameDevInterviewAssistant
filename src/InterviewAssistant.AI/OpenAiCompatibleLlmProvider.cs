@@ -119,7 +119,32 @@ public sealed class OpenAiCompatibleLlmProvider : ILlmProvider
             {
                 w.WriteStartObject();
                 w.WriteString("role", m.Role == LlmRole.User ? "user" : "assistant");
-                w.WriteString("content", m.Content);
+                if (m.Images.Count == 0)
+                {
+                    w.WriteString("content", m.Content);
+                }
+                else
+                {
+                    if (!profile.CanSendImages)
+                        throw new LlmProviderException(LlmErrorKind.Configuration,
+                            $"'{profile.Name}' is not set to accept images. Turn on \"Model accepts images\" on the AI Providers page if {profile.Model} supports vision, or use Claude.");
+                    // Documented OpenAI chat format (also accepted by Ollama's OpenAI endpoint): image parts, then the text.
+                    w.WriteStartArray("content");
+                    foreach (var image in m.Images)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("type", "image_url");
+                        w.WriteStartObject("image_url");
+                        w.WriteString("url", $"data:{image.MediaType};base64,{Convert.ToBase64String(image.Data)}");
+                        w.WriteEndObject();
+                        w.WriteEndObject();
+                    }
+                    w.WriteStartObject();
+                    w.WriteString("type", "text");
+                    w.WriteString("text", m.Content);
+                    w.WriteEndObject();
+                    w.WriteEndArray();
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();

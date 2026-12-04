@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using InterviewAssistant.Core.Abstractions;
 using InterviewAssistant.Core.Answers;
+using InterviewAssistant.Core.Coding;
 using InterviewAssistant.Core.Conversation;
 using InterviewAssistant.Core.Models;
 using InterviewAssistant.Core.Prompting;
@@ -27,7 +28,7 @@ public sealed record ActiveSession(string SessionId, ChannelReader<SessionEvent>
 /// question detection → (when authorized) streaming answer generation with Pinyin, persistence and
 /// latency metrics. All work runs off the caller's thread; results are published on a bounded channel.
 /// </summary>
-public sealed class InterviewSessionCoordinator : IAsyncDisposable
+public sealed partial class InterviewSessionCoordinator : IAsyncDisposable
 {
     private readonly ISettingsService _settings;
     private readonly IAudioStreamSource _audio;
@@ -97,6 +98,10 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         public volatile bool AiAuthorized;
         public volatile bool TranscriptionOnly;
         public volatile bool Paused;
+        /// <summary>Live Coding: the captured pages the next coding suggestion is built from (oldest first).</summary>
+        public volatile IReadOnlyList<CapturedPage> CodingPages = [];
+        /// <summary>Live Coding: code of the last completed suggestion (kept consistent by later suggestions).</summary>
+        public volatile string? LastCode;
     }
 
     /// <summary>
@@ -260,7 +265,8 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(question)) return null;
         var q = run.Conversation.RegisterQuestion(question, run.Clock.Elapsed);
         await EmitAsync(run, new QuestionDetectedEvent(q)).ConfigureAwait(false);
-        MaybeStartAnswer(run, q);
+        if (run.Kind == SessionKind.LiveCoding) MaybeStartCoding(run, q, CodingTrigger.Manual, null, delay: false);
+        else MaybeStartAnswer(run, q);
         return q;
     }
 
@@ -360,7 +366,7 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
                     await EmitAsync(run, new StatusEvent("Conversation", true, "Repeated question — keeping the earlier suggestion.")).ConfigureAwait(false);
                     continue;
                 }
-                MaybeStartAnswer(run, question);
+                Respond(run, question);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
@@ -387,8 +393,15 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         var merged = run.Conversation.RegisterQuestion(pending.Text + (ScriptDetector.IsHan(update.Text.Trim()[0]) ? "" : " ") + update.Text.Trim(),
             update.End, pending.Language, pending.Dialogue);
         _ = EmitAsync(run, new QuestionDetectedEvent(merged));
-        MaybeStartAnswer(run, merged);
+        Respond(run, merged);
         return true;
+    }
+
+    /// <summary>A detected interviewer question: a spoken answer, or in Live Coding an updated coding suggestion.</summary>
+    private void Respond(RunState run, DetectedQuestion question)
+    {
+        if (run.Kind != SessionKind.LiveCoding) MaybeStartAnswer(run, question);
+        else if (_settings.Current.LiveCoding.AutoUpdateOnQuestions) MaybeStartCoding(run, question, CodingTrigger.Question, null, delay: true);
     }
 
     private void MaybeStartAnswer(RunState run, DetectedQuestion question, ResponseStyle? style = null, string? variant = null, string? instruction = null)
@@ -438,7 +451,7 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
             var question = run.Conversation.RegisterQuestion(update.Text, update.End, update.Language, situation.Type);
             await EmitAsync(run, new QuestionDetectedEvent(question)).ConfigureAwait(false);
             await EmitAsync(run, new StatusEvent("Conversation", true, "Ambiguous remark treated as a question (LLM-assisted classification).")).ConfigureAwait(false);
-            MaybeStartAnswer(run, question);
+            Respond(run, question);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -476,6 +489,62 @@ public sealed class InterviewSessionCoordinator : IAsyncDisposable
         };
         MaybeStartAnswer(run, question, style, label, instruction);
         return Task.FromResult(true);
+    }
+
+    /// <summary>
+    /// Live Coding: replaces the pages later suggestions are built from (after a page was removed or the set cleared),
+    /// without generating anything.
+    /// </summary>
+    public void SetCodingPages(IReadOnlyList<CapturedPage> pages)
+    {
+        if (_run is { Kind: SessionKind.LiveCoding } run) run.CodingPages = [.. pages];
+    }
+
+    /// <summary>
+    /// Live Coding: suggests a solution from <paramref name="pages"/> (oldest first) and the conversation. Subject to the
+    /// same gates as live answers (AI authorized, not transcription-only, not paused). Returns false when it cannot run.
+    /// </summary>
+    public bool RequestCodingSuggestion(IReadOnlyList<CapturedPage> pages, CodingTrigger trigger, string? instruction = null)
+    {
+        var run = _run;
+        if (run is null || run.Kind != SessionKind.LiveCoding || !CanGenerate(run)) return false;
+        run.CodingPages = [.. pages];
+        var latest = run.Conversation.Questions.LastOrDefault();
+        MaybeStartCoding(run, latest, trigger, instruction, delay: false);
+        return true;
+    }
+
+    private void MaybeStartCoding(RunState run, DetectedQuestion? question, CodingTrigger trigger, string? instruction, bool delay)
+    {
+        if (!CanGenerate(run)) return;
+        var delayMs = delay ? _settings.Current.Conversation.AnswerDelayMs : 0;
+        lock (run.AnswerGate)
+        {
+            // Newer input (pages or a question) makes the in-flight suggestion stale.
+            run.AnswerCts?.Cancel();
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(run.Cts.Token);
+            run.AnswerCts = cts;
+            run.PendingQuestion = delayMs > 0 ? question : null;
+            run.AnswerTasks.RemoveAll(t => t.IsCompleted);
+            run.AnswerTasks.Add(Task.Run(async () =>
+            {
+                if (delayMs > 0)
+                {
+                    try { await Task.Delay(delayMs, cts.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { return; }
+                    lock (run.AnswerGate) if (ReferenceEquals(run.PendingQuestion, question)) run.PendingQuestion = null;
+                }
+                try
+                {
+                    await GenerateCodingAsync(run, question, trigger, instruction, cts.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _log.LogError(ex, "Live coding suggestion failed");
+                    await EmitAsync(run, new StatusEvent("Live coding", false, ex.Message)).ConfigureAwait(false);
+                }
+            }));
+        }
     }
 
     /// <summary>Stops the answer that is currently being generated (the question stays in the conversation).</summary>

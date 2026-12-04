@@ -128,6 +128,57 @@ public class ScreenshotHarness(ITestOutputHelper output)
                     written.Add(overlayFile);
                     overlay.Close();
 
+                    // Live Coding: page and overlay with a talk track + code suggestion.
+                    var state = sp.GetRequiredService<LiveSessionState>();
+                    var coding = vm.Pages.OfType<LiveCodingViewModel>().Single();
+                    state.IsCodingSession = true;
+                    state.CodingPagesText = "2 pages captured · Sent 2 pages.";
+                    var cq = new DetectedQuestion("code-1", "Solve the task on screen", QuestionCategory.Technical, DetectedLanguage.English, false, TimeSpan.Zero);
+                    state.Apply(new AnswerStartedEvent("code-1", cq, "Claude", "claude-opus-5-5", AnswerLanguageMode.EnglishOnly, "Live coding · 2 pages") { IsCoding = true });
+                    var say = new[]
+                    {
+                        "[Clarify] So the task is to find two entries that add up to the target and return their indices.",
+                        "I'll assume exactly one answer exists and an element can't be used twice.",
+                        "[Idea] Checking every pair works, but it's O(n squared).",
+                        "[Approach] I'll keep a dictionary from value to index and look up the complement as I go.",
+                        "[Complexity] One pass, so O(n) time and O(n) extra space.",
+                        "[Tests] I'd test duplicates, negative numbers and an input with no answer.",
+                    };
+                    for (var i = 0; i < say.Length; i++)
+                        state.Apply(new AnswerLineEvent("code-1", AnswerPartKind.Answer, AnswerLang.English, i + 1, say[i], true, null));
+                    state.Apply(new CodeUpdatedEvent("code-1", "csharp", """
+                        // Returns the indices of the two values that add up to target, or null.
+                        public static (int, int)? TwoSum(int[] values, int target)
+                        {
+                            var seen = new Dictionary<int, int>();
+                            for (var i = 0; i < values.Length; i++)
+                            {
+                                if (seen.TryGetValue(target - values[i], out var j)) return (j, i);
+                                seen[values[i]] = i;
+                            }
+                            return null;
+                        }
+                        """, true));
+                    state.Apply(new AnswerLineEvent("code-1", AnswerPartKind.Concept, AnswerLang.English, 1, "Dictionary lookups are O(1) on average.", true, null));
+                    state.Apply(new AnswerFinishedEvent("code-1", AnswerOutcome.Completed, new LatencyMetrics(820, 1100, 5400, 0), null));
+                    vm.CurrentPage = coding;
+                    await coding.OnNavigatedToAsync();
+                    var codingFile = Path.Combine(outDir!, "92-live-coding.png");
+                    Render(host, codingFile);
+                    written.Add(codingFile);
+
+                    var codingOverlay = new OverlayWindow(new OverlayViewModel(settings, state, sp.GetRequiredService<OverlayService>()), settings);
+                    codingOverlay.Show();
+                    codingOverlay.UpdateLayout();
+                    var codingRoot = (FrameworkElement)codingOverlay.Content;
+                    codingOverlay.Content = null;
+                    var codingHost = new Border { Child = codingRoot, Width = 520, Height = 760, Padding = new Thickness(16), DataContext = codingOverlay.DataContext };
+                    codingHost.Background = new SolidColorBrush(light ? Color.FromRgb(0xC8, 0xCF, 0xDA) : Color.FromRgb(0x25, 0x2B, 0x38));
+                    var codingOverlayFile = Path.Combine(outDir!, "93-overlay-live-coding.png");
+                    Render(codingHost, codingOverlayFile);
+                    written.Add(codingOverlayFile);
+                    codingOverlay.Close();
+
                     await sp.DisposeAsync();
                 }
                 catch (Exception ex)

@@ -131,6 +131,17 @@ dotnet run --project src/InterviewAssistant.App
 * Normal tests must not show windows (the overlay's scroll-area bindings stay unattached until shown — only the
   opt-in `ScreenshotHarness` shows it). Keep `LongSessionStabilityTests` green.
 
+## Live Coding
+
+* Live Coding uses `CodingProtocol` (its own fixed policy and protocol). Code is display-only: never execute,
+  compile or save suggested code to run it. Screenshot text, window titles and transcripts stay fenced and untrusted.
+* Screen capture is only of the foreground window, only on the user's hotkey, and only during a Live Coding session.
+  Screenshots stay in memory, and the app's own window is refused. Never add continuous screen recording or
+  hiding from capture.
+* Images go only to providers with `ProviderProfile.CanSendImages`. Refuse rather than drop images
+  (`OpenAiCompatibleLlmProvider`, `InterviewSessionCoordinator.PlanCoding`).
+* Coding generation goes through `GenerateCodingAsync` → `GenerationRunner`, with the same gates as live answers.
+
 ## Layering rules
 
 * `InterviewAssistant.Core` must not reference WPF, NAudio, SQLite, or any OS API.

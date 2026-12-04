@@ -34,6 +34,10 @@ public sealed partial class LiveSessionState : ObservableObject
     [ObservableProperty] private bool _providerHealthy = true;
     [ObservableProperty] private string _lastMetrics = "";
     [ObservableProperty] private GenerationStatus _generation = GenerationStatus.Idle;
+    /// <summary>The running session is a Live Coding session (the overlay shows Say + Code).</summary>
+    [ObservableProperty] private bool _isCodingSession;
+    /// <summary>Live Coding page strip summary for the overlay ("3 pages · sending in 3 s").</summary>
+    [ObservableProperty] private string _codingPagesText = "";
     /// <summary>Measured delay between an event being created by the coordinator and applied on the UI thread.</summary>
     [ObservableProperty] private double? _lastUiLatencyMs;
 
@@ -86,6 +90,12 @@ public sealed partial class LiveSessionState : ObservableObject
     private static string ChannelKey(AudioChannel c) => $"tx:{c}";
     private static string ChannelSource(AudioChannel c) => c == AudioChannel.Interviewer ? "Interviewer transcription" : "Microphone transcription";
 
+    /// <summary>Overlay text while no suggestion exists yet.</summary>
+    public string WaitingText => IsCodingSession
+        ? "Capture the code with the Live Coding capture hotkey, or wait for the interviewer's question…"
+        : "Waiting for the interviewer's question…";
+    partial void OnIsCodingSessionChanged(bool value) => OnPropertyChanged(nameof(WaitingText));
+
     public string RecordingStatus => !IsRunning ? "Not recording" : IsPaused ? "Paused" : "Recording";
     public string ModeText => !IsRunning ? "" : TranscriptionOnly ? "Transcription only" : AiAuthorized ? "AI assistance authorized" : "AI assistance off";
 
@@ -129,6 +139,8 @@ public sealed partial class LiveSessionState : ObservableObject
         ProviderHealthy = true;
         Generation = GenerationStatus.Idle;
         LastUiLatencyMs = null;
+        IsCodingSession = false;
+        CodingPagesText = "";
     }
 
     /// <summary>What the session is doing when no answer is in progress.</summary>
@@ -189,6 +201,10 @@ public sealed partial class LiveSessionState : ObservableObject
                 Answers.FirstOrDefault(a => a.Id == line.AnswerId)?.Apply(line);
                 if (CurrentAnswer?.Id == line.AnswerId) Generation = GenerationStatus.Streaming;
                 break;
+            case CodeUpdatedEvent code:
+                Answers.FirstOrDefault(a => a.Id == code.AnswerId)?.ApplyCode(code);
+                if (CurrentAnswer?.Id == code.AnswerId) Generation = GenerationStatus.Streaming;
+                break;
             case AnswerFinishedEvent finished:
                 if (Answers.FirstOrDefault(a => a.Id == finished.AnswerId) is { } answer)
                 {
@@ -240,7 +256,9 @@ public sealed partial class LiveSessionState : ObservableObject
             ProviderName = started.ProviderName,
             Variant = started.Variant,
             Language = started.Language,
-            CanRegenerate = true,
+            IsCoding = started.IsCoding,
+            // Shorter / more detail / alternative re-answer a spoken question; coding suggestions regenerate from the page.
+            CanRegenerate = !started.IsCoding,
         };
         Answers.Insert(0, vm);
         while (Answers.Count > MaxAnswers) Answers.RemoveAt(Answers.Count - 1);

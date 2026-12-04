@@ -64,6 +64,37 @@ Suggestions are coaching material, not a script. They never invent experience: o
 Sessions interrupted by a crash have an **Interrupted** badge. Their saved content is kept, and recording is
 never resumed automatically.
 
+## Live Coding
+
+Use **Workspace → Live Coding** during a coding exercise. It listens to both sides like an interview session.
+When you capture the code or task on screen, it suggests:
+
+- **Say · step by step**: what to say to explain your thinking, in order: clarify, simplest idea, chosen
+  approach, how to walk through the code, complexity, then edge cases and tests.
+- **Code**: a solution in C#, HLSL, C++, Python or GDScript, with a **Copy code** button. Code comments are in
+  English. The app only displays code; it never runs it.
+
+How to use it:
+
+1. Tick the consent box, turn on **AI assistance is authorized** (only when the interviewer allowed it), and
+   press **Start**.
+2. Click the window with the task or code (editor, browser, shared screen) and press `Ctrl+Alt+K`. The app
+   captures only that window.
+3. If the code is longer than one screen, scroll and press `Ctrl+Alt+K` again for each page. Pages are sent
+   together **3 seconds after the last capture**, or immediately with `Ctrl+Alt+L`. A capture of the same view
+   replaces that page instead of adding a duplicate. Up to 10 pages are kept; beyond that the oldest is dropped.
+   `Ctrl+Alt+Shift+K` clears the pages, and each page in the strip has a remove button.
+4. When the interviewer asks something ("what if the array is sorted?"), the suggestion updates automatically.
+   Turn off **Update on interviewer questions** to update only when you capture or press **Suggest now**.
+
+The **Code language** option is **Auto** (follow the code on screen) or a fixed language. The talk track follows
+the **What to say** language. You can add a request such as "make it iterative" before pressing **Suggest now**.
+
+Screenshots are sent only to the AI provider named on the page, and are kept in memory only (never saved).
+Claude accepts images. An OpenAI-compatible provider needs **Model accepts images** turned on (AI Providers page),
+and only when the model supports vision; otherwise the app refuses to send instead of dropping the screenshots.
+The talk track and code are stored with the session (Session History) like other suggestions.
+
 ## 4. Practice
 
 * **Mock Interview:** an AI interviewer with adaptive difficulty and follow-ups. Answer by text or voice and get
@@ -106,6 +137,9 @@ running session keeps recording. The first time, a notification says so.
 |---|---|
 | `Ctrl+Alt+O` | Show / hide the overlay |
 | `Ctrl+Alt+P` | Presentation privacy mode |
+| `Ctrl+Alt+K` | Live Coding: capture the active window as a code page |
+| `Ctrl+Alt+L` | Live Coding: send the captured pages now |
+| `Ctrl+Alt+Shift+K` | Live Coding: clear the captured pages |
 
 ## Getting help
 

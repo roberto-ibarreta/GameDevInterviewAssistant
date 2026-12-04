@@ -7,6 +7,22 @@ and versions follow [Semantic Versioning](https://semver.org/). The version is s
 `docs/ACCEPTANCE_TEST_PLAN.md`, including the ones that need real providers, real meeting audio and a built
 installer. Until then releases are prereleases.
 
+## [Unreleased]
+
+### Added
+- **Live Coding session** (Workspace → Live Coding). It listens to the interviewer and you, captures the active
+  window on `Ctrl+Alt+K`, and suggests a step-by-step talk track (clarify → idea → approach → code walkthrough →
+  complexity → tests) plus code in C#, HLSL, C++, Python or GDScript, with a Copy button. Long files: capture one
+  page per screen. Pages are sent 3 s after the last capture (or with `Ctrl+Alt+L`), a repeated capture of the same
+  view replaces its page, and at most 10 pages are kept. Suggestions update when the interviewer asks a follow-up
+  (can be turned off). Same consent and AI-authorization gates as a live interview. Screenshots stay in memory.
+- AI providers can receive images: Claude always; OpenAI-compatible providers when **Model accepts images** is on.
+- Live Coding hotkeys can be changed on the Overlay page. Session History shows the suggested code.
+
+### Changed
+- Database schema 6: suggestions store the suggested code and its language (additive; a copy is made before the
+  upgrade).
+
 ## [0.9.0-beta.4] — 2026-12-02 (beta; unsigned)
 
 ### Changed

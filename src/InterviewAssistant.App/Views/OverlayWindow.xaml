@@ -154,11 +154,17 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" FontSize="11" Margin="2,0,0,8" Foreground="{DynamicResource App.TextMuted}"
-                           Visibility="{Binding State.ModeText, Converter={StaticResource NotEmptyToVis}}">
-                    <Run Text="{Binding State.ModeText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding State.GenerationText, Mode=OneWay}"
-                        Foreground="{DynamicResource App.Accent}" FontWeight="SemiBold" />
-                </TextBlock>
+                <StackPanel Grid.Row="0" Margin="2,0,0,8">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource App.TextMuted}"
+                               Visibility="{Binding State.ModeText, Converter={StaticResource NotEmptyToVis}}">
+                        <Run Text="{Binding State.ModeText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding State.GenerationText, Mode=OneWay}"
+                            Foreground="{DynamicResource App.Accent}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <!-- Live Coding: captured pages -->
+                    <TextBlock x:Name="CodingPages" Text="{Binding State.CodingPagesText}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource App.TextSecondary}"
+                               Visibility="{Binding State.CodingPagesText, Converter={StaticResource NotEmptyToVis}}" />
+                </StackPanel>
 
                 <ScrollViewer Grid.Row="1" x:Name="AnswerScroll" VerticalScrollBarVisibility="Auto" b:AutoScroll.Follow="{Binding AutoScroll}">
                     <StackPanel>
@@ -169,13 +175,16 @@
                         </Border>
                         <!-- Compact: answer sentences only -->
                         <Border x:Name="CompactAnswer" Visibility="{Binding IsCompact, Converter={StaticResource BoolToVis}}">
-                            <ContentPresenter Content="{Binding State.CurrentAnswer}" ContentTemplate="{StaticResource AnswerBodyTemplate}" />
+                            <StackPanel>
+                                <ContentPresenter Content="{Binding State.CurrentAnswer}" ContentTemplate="{StaticResource AnswerBodyTemplate}" />
+                                <ContentPresenter Content="{Binding State.CurrentAnswer}" ContentTemplate="{StaticResource CodeSectionTemplate}" />
+                            </StackPanel>
                         </Border>
                         <Border Style="{StaticResource InsetPanel}" Padding="14,18"
                                 Visibility="{Binding State.CurrentAnswer, Converter={StaticResource NotEmptyToVis}, ConverterParameter=Invert}">
                             <StackPanel HorizontalAlignment="Center">
                                 <ui:SymbolIcon Symbol="ChatSparkle24" FontSize="22" Foreground="{DynamicResource App.TextMuted}" />
-                                <TextBlock Text="Waiting for the interviewer's question…" Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding State.WaitingText}" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

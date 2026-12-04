@@ -122,6 +122,8 @@ public sealed class MockLlmProvider(MockLlmOptions? options = null) : ILlmProvid
         if (markerAt >= 0) return MockStructured.Respond(request, markerAt);
 
         var langs = ParseLanguages(request.SystemPrompt);
+        if (request.SystemPrompt.Contains(Core.Coding.CodingProtocol.ProtocolHeading, StringComparison.Ordinal))
+            return MockCoding.Respond(request.SystemPrompt, langs);
         var question = request.Messages.LastOrDefault(m => m.Role == LlmRole.User)?.Content ?? "";
         var lower = question.ToLowerInvariant();
         var canned = Bank.FirstOrDefault(c => c.Keys.Any(k => lower.Contains(k, StringComparison.Ordinal))) ?? Generic;

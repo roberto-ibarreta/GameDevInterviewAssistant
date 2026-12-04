@@ -44,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject, IRecipient<Navigat
         LiveSessionState session,
         DashboardViewModel dashboard,
         InterviewSessionViewModel interview,
+        LiveCodingViewModel coding,
         MockInterviewViewModel mock,
         InterviewPreparationViewModel preparation,
         SessionHistoryViewModel history,
@@ -62,7 +63,7 @@ public sealed partial class MainViewModel : ObservableObject, IRecipient<Navigat
     {
         _settings = settings;
         Session = session;
-        Pages = [dashboard, interview, mock, preparation, history, candidate, jobs, knowledge, providers, audio, transcription, language, prompt, knowledgeSettings, overlay, privacy, diagnostics];
+        Pages = [dashboard, interview, coding, mock, preparation, history, candidate, jobs, knowledge, providers, audio, transcription, language, prompt, knowledgeSettings, overlay, privacy, diagnostics];
         var view = new CollectionViewSource { Source = Pages }.View;
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PageViewModel.Section)));
         NavigationView = view;

@@ -60,6 +60,33 @@ public class OpenAiCompatibleProviderTests
         return (text, usage);
     }
 
+    private static LlmRequest ImageReq() => new("SYSTEM",
+        [new LlmMessage(LlmRole.User, "QUESTION") { Images = [new LlmImage([1, 2, 3], LlmImage.Png)] }], "gpt-vision", 0.4, 600, true);
+
+    [Fact]
+    public async Task Images_are_sent_as_data_url_parts_when_the_profile_accepts_them()
+    {
+        var handler = new FakeHttpHandler((_, _) => FakeHttpHandler.Sse("data: [DONE]\n\n"));
+        var profile = new ProviderProfile { Id = "p", Name = "OpenAI", Kind = LlmProviderKind.OpenAI, Endpoint = "https://api.openai.com/v1", Model = "gpt-vision", AcceptsImages = true };
+        await Collect(new OpenAiCompatibleLlmProvider(profile, new KeyStore(Key), new HttpClient(handler)), ImageReq());
+
+        var content = JsonDocument.Parse(handler.Requests.Single().Body).RootElement.GetProperty("messages")[1].GetProperty("content");
+        Assert.Equal("image_url", content[0].GetProperty("type").GetString());
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String([1, 2, 3]), content[0].GetProperty("image_url").GetProperty("url").GetString());
+        Assert.Equal(("text", "QUESTION"), (content[1].GetProperty("type").GetString(), content[1].GetProperty("text").GetString()));
+    }
+
+    [Fact]
+    public async Task Images_are_refused_not_dropped_when_the_profile_does_not_accept_them()
+    {
+        var handler = new FakeHttpHandler((_, _) => FakeHttpHandler.Sse("data: [DONE]\n\n"));
+        var profile = new ProviderProfile { Id = "p", Name = "DeepSeek", Kind = LlmProviderKind.DeepSeek, Model = "deepseek-chat" };
+        var ex = await Assert.ThrowsAsync<LlmProviderException>(() => Collect(new OpenAiCompatibleLlmProvider(profile, new KeyStore(Key), new HttpClient(handler)), ImageReq()));
+        Assert.Equal(LlmErrorKind.Configuration, ex.Kind);
+        Assert.Contains("Model accepts images", ex.Message);
+        Assert.Empty(handler.Requests);   // nothing was sent
+    }
+
     [Fact]
     public async Task Streams_openai_chunks_and_final_usage()
     {
@@ -242,6 +269,27 @@ public class AnthropicProviderTests
         Assert.Equal("default", json.GetProperty("fallbacks").GetString());
         Assert.Equal("SYSTEM", json.GetProperty("system").GetString());
         Assert.True(json.GetProperty("stream").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Images_are_sent_as_base64_blocks_before_the_text()
+    {
+        var handler = new FakeHttpHandler((_, _) => FakeHttpHandler.Sse(StreamBody));
+        var provider = new AnthropicLlmProvider(Profile(), new KeyStore(Key), new HttpClient(handler));
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3], jpg = [0xFF, 0xD8, 0xFF, 4];
+        var message = new LlmMessage(LlmRole.User, "Explain the code on these pages.")
+        {
+            Images = [new LlmImage(png, LlmImage.Png), new LlmImage(jpg, LlmImage.Jpeg)],
+        };
+        await foreach (var _ in provider.StreamAsync(new LlmRequest("S", [message], "claude-opus-5-5", 0.4, 700, true), CancellationToken.None)) { }
+
+        var content = JsonDocument.Parse(handler.Requests.Single().Body).RootElement.GetProperty("messages")[0].GetProperty("content");
+        Assert.Equal(3, content.GetArrayLength());
+        Assert.Equal(("image", "base64", "image/png", Convert.ToBase64String(png)),
+            (content[0].GetProperty("type").GetString(), content[0].GetProperty("source").GetProperty("type").GetString(),
+             content[0].GetProperty("source").GetProperty("media_type").GetString(), content[0].GetProperty("source").GetProperty("data").GetString()));
+        Assert.Equal("image/jpeg", content[1].GetProperty("source").GetProperty("media_type").GetString());
+        Assert.Equal(("text", "Explain the code on these pages."), (content[2].GetProperty("type").GetString(), content[2].GetProperty("text").GetString()));
     }
 
     [Fact]

@@ -44,6 +44,12 @@
                     <TextBox Text="{Binding ToggleHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
                     <TextBlock Text="Toggle presentation privacy mode" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding PrivacyHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="Live Coding: capture the active window as a code page" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding CaptureCodeHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="Live Coding: send the captured pages now" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding SendCodeHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
+                    <TextBlock Text="Live Coding: clear the captured pages" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding ClearCodeHotkey, UpdateSourceTrigger=LostFocus}" Width="200" HorizontalAlignment="Left" />
                     <TextBlock Text="{Binding HotkeyError}" Style="{StaticResource WarningText}" Visibility="{Binding HotkeyError, Converter={StaticResource NotEmptyToVis}}" />
                     <TextBlock Text="{Binding Hotkeys.Status}" Style="{StaticResource Hint}" />
                 </StackPanel>

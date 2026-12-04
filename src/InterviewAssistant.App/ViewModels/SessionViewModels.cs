@@ -434,5 +434,8 @@ public sealed class HistorySuggestionRow(StoredSuggestion suggestion, IReadOnlyL
     public SuggestionStatus Status => Suggestion.Status;
     public string? Variant => Suggestion.Variant;
     public bool HasSources => Sources.Count > 0;
+    /// <summary>Live Coding: the suggested code (selectable, never executed).</summary>
+    public string Code => Suggestion.Code ?? "";
+    public string CodeHeader => $"SUGGESTED CODE · {Core.Coding.CodingStreamParser.DisplayName(Suggestion.CodeLanguage ?? "")}";
     public string SourcesHeader => $"SOURCES ({Sources.Count}) · NOT PART OF THE SPOKEN ANSWER";
 }

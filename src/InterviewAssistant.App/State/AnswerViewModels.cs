@@ -128,6 +128,12 @@ public sealed partial class AnswerViewModel : ObservableObject
     [ObservableProperty] private string _englishParagraph = "";
     [ObservableProperty] private string? _variant;
     [ObservableProperty] private bool _canRegenerate;
+    /// <summary>Live Coding: suggested code (display and copy only; never executed).</summary>
+    [ObservableProperty] private string _code = "";
+    /// <summary>Live Coding: protocol tag of <see cref="Code"/> (csharp, hlsl, cpp, python, gdscript).</summary>
+    [ObservableProperty] private string _codeLanguage = "";
+    [ObservableProperty] private bool _codeComplete;
+    [ObservableProperty] private string _copyStatus = "";
 
     public AnswerViewModel(string id, DetectedQuestion question, DisplayState display, IPinyinService pinyin)
     {
@@ -138,6 +144,38 @@ public sealed partial class AnswerViewModel : ObservableObject
     }
 
     public string Id { get; }
+    /// <summary>A Live Coding suggestion: the "Say" steps plus a code section.</summary>
+    public bool IsCoding { get; init; }
+    public bool HasCode => Code.Length > 0;
+    public string CodeLanguageName => Core.Coding.CodingStreamParser.DisplayName(CodeLanguage);
+    public string CodeHeader => CodeComplete || !IsStreaming ? $"CODE · {CodeLanguageName}" : $"CODE · {CodeLanguageName} · writing…";
+
+    partial void OnCodeChanged(string value) => OnPropertyChanged(nameof(HasCode));
+    partial void OnCodeLanguageChanged(string value) { OnPropertyChanged(nameof(CodeLanguageName)); OnPropertyChanged(nameof(CodeHeader)); }
+    partial void OnCodeCompleteChanged(bool value) => OnPropertyChanged(nameof(CodeHeader));
+
+    public void ApplyCode(CodeUpdatedEvent e)
+    {
+        CodeLanguage = e.Language;
+        Code = e.Code.TrimEnd('\n');
+        CodeComplete = e.IsComplete;
+    }
+
+    [RelayCommand]
+    private void CopyCode()
+    {
+        if (Code.Length == 0) return;
+        try
+        {
+            System.Windows.Clipboard.SetText(Code);
+            CopyStatus = "Copied";
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            // Another app holds the clipboard open; the user can simply press Copy again.
+            CopyStatus = "Clipboard busy, try again";
+        }
+    }
     /// <summary>Answer language mode at generation time (decides whether a missing translation is a problem).</summary>
     public AnswerLanguageMode Language { get; init; } = AnswerLanguageMode.Both;
     public DetectedQuestion Question { get; }
@@ -184,6 +222,7 @@ public sealed partial class AnswerViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsStreaming));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(CodeHeader));
     }
 
     /// <summary>Called when a provider attempt (re)starts, e.g. after failover: clears partial output.</summary>
@@ -196,6 +235,8 @@ public sealed partial class AnswerViewModel : ObservableObject
         Clarifications.Clear();
         RawLines.Clear();
         EnglishParagraph = "";
+        Code = "";
+        CodeComplete = false;
         Status = AnswerStatus.Streaming;
     }
 

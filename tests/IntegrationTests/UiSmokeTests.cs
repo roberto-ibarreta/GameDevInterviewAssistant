@@ -51,7 +51,7 @@ public class UiSmokeTests
 
                 var main = sp.GetRequiredService<MainWindow>();
                 var mainVm = sp.GetRequiredService<MainViewModel>();
-                Assert.Equal(17, mainVm.Pages.Count);
+                Assert.Equal(18, mainVm.Pages.Count);
 
                 // Render each page through the DataTemplate resolution path used by the shell.
                 foreach (var page in mainVm.Pages)
@@ -168,6 +168,24 @@ public class UiSmokeTests
                 Assert.False(pair.ShowMandarinBlock);
                 Assert.False(pair.ShowPinyinLine);
 
+                // Live Coding: a talk track + code answer on the Live Coding page and the overlay.
+                state.IsCodingSession = true;
+                state.CodingPagesText = "2 pages captured · Sent 2 pages.";
+                var codingQ = new DetectedQuestion("code-1", "Solve the task on screen", QuestionCategory.Technical, DetectedLanguage.English, false, TimeSpan.Zero);
+                state.Apply(new AnswerStartedEvent("code-1", codingQ, "Mock", "mock", AnswerLanguageMode.Both, "Live coding · 2 pages") { IsCoding = true });
+                state.Apply(new AnswerLineEvent("code-1", AnswerPartKind.Answer, AnswerLang.English, 1, "[Clarify] We need two numbers that add up to the target.", true, null));
+                state.Apply(new CodeUpdatedEvent("code-1", "csharp", "int x = 0;\nreturn x;\n", true));
+                Assert.True(state.CurrentAnswer!.IsCoding);
+                Assert.Equal(("int x = 0;\nreturn x;", "CODE · C#"), (state.CurrentAnswer.Code, state.CurrentAnswer.CodeHeader));
+                Assert.False(state.CurrentAnswer.CanRegenerate);
+                Assert.True(sp.GetRequiredService<LiveCodingViewModel>().AutoUpdateOnQuestions);   // default on
+                var codingHost = new ContentControl { Content = sp.GetRequiredService<LiveCodingViewModel>() };
+                codingHost.Measure(new Size(1200, 800));
+                codingHost.Arrange(new Rect(0, 0, 1200, 800));
+                codingHost.UpdateLayout();
+                overlay.UpdateLayout();
+                rendered.Add("Live coding answer");
+
                 // Privacy mode flag drives what the overlay renders.
                 state.PrivacyMode = true;
                 overlay.UpdateLayout();
@@ -190,7 +208,7 @@ public class UiSmokeTests
         try { Directory.Delete(dir, true); } catch (IOException) { }
 
         Assert.True(failure is null, failure?.ToString());
-        Assert.Equal(17 + 4, rendered.Count); // every page + four mock-interview views
+        Assert.Equal(18 + 4 + 1, rendered.Count); // every page + four mock-interview views + the Live Coding answer
     }
 
     private static T? VisualChildOfType<T>(DependencyObject parent) where T : DependencyObject

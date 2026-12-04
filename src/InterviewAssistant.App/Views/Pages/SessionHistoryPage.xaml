@@ -201,6 +201,14 @@
                                                                        Visibility="{Binding PinyinText, Converter={StaticResource NotEmptyToVis}}" />
                                                             <TextBlock Text="{Binding EnglishText}" Style="{StaticResource Body}" Margin="0,4,0,0" Foreground="{DynamicResource App.Info}"
                                                                        Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
+                                                            <StackPanel Visibility="{Binding Code, Converter={StaticResource NotEmptyToVis}}" Margin="0,6,0,0">
+                                                                <TextBlock Text="{Binding CodeHeader}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource App.TextMuted}" />
+                                                                <Border Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                                                                        CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
+                                                                    <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent" />
+                                                                </Border>
+                                                            </StackPanel>
                                                         </StackPanel>
                                                     </Border>
                                                     <Expander Margin="0,8,0,0" IsExpanded="False" Visibility="{Binding HasSources, Converter={StaticResource BoolToVis}}">

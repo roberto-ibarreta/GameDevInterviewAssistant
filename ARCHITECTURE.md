@@ -535,6 +535,26 @@ next to the exe → `AppPaths.Resolve` uses `<app>\Data`. Inno Setup 6 script in
 user data on upgrade/uninstall unless the user asks. No auto-update (deferred; check-only design documented in
 `docs/INSTALLATION_GUIDE.md`). Releases are unsigned until a certificate exists.
 
+### 16.9 Live Coding
+
+`SessionKind.LiveCoding` reuses the session coordinator (transcription, conversation state, gates, persistence).
+Detected interviewer questions go to `GenerateCodingAsync` instead of the spoken-answer path when
+`LiveCodingSettings.AutoUpdateOnQuestions` is on. Captured pages reach it through `RequestCodingSuggestion`.
+
+- Capture: `WindowCapture` (Windows project) renders the foreground window with `PrintWindow(PW_RENDERFULLCONTENT)`,
+  falls back to a screen copy when that is blank, and crops to the DWM frame. `ScreenCaptureService` (App) scales it
+  to a 1568 px long edge and encodes PNG plus a 16×16 fingerprint. The page set (`CodingPageSet`, Core) replaces
+  a same-view page (same process, same size, fingerprint distance < 1.5), keeps at most 10 pages and debounces the
+  auto-send.
+- Prompt: `CodingProtocol.Rules` is a separate fixed policy, because `AppPolicy.Rules` forbids code. Code is allowed
+  for display only. Screenshots are consecutive pages, and later pages win. Window titles, the conversation and
+  earlier code are fenced. Images are attached in capture order to the single user message.
+- Output: talk-track lines use the normal `<KIND>|<LANG>|<N>:` protocol (A = say, K = clarifying question,
+  C = note), then `CODE|<lang>` … `END_CODE`. `CodingStreamParser` wraps `AnswerStreamParser` for the prose lines
+  and emits `CodeUpdatedEvent`s that carry the whole code so far.
+- Routing: `LlmTask.LiveCoding`. When pages are attached, the plan keeps only providers with
+  `ProviderProfile.CanSendImages`. If none qualifies, the user is told why, and images are never dropped.
+
 ### 16.8 Decisions (continued ADR log)
 
 | # | Decision | Rationale |
@@ -546,3 +566,5 @@ user data on upgrade/uninstall unless the user asks. No auto-update (deferred; c
 | 39 | One same-provider retry before the first token, in `GenerationRunner` only | Recovers transient blips without splicing or unbounded waits |
 | 40 | ReadyToRun on, trimming / single-file off | Measured startup gain; WPF trimming unsupported |
 | 41 | Answer auto-follow in the overlay is opt-in | Answers stream faster than they are read; default keeps the question in view |
+| 42 | Live Coding has its own fixed policy and protocol | The interview policy forbids code; coding needs displayed code but the same truthfulness and untrusted-content rules |
+| 43 | Screenshots in memory only, active window only, on a hotkey | Least data; no continuous screen recording; nothing on disk unless a later opt-in is added |

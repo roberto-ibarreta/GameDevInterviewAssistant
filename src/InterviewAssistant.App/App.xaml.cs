@@ -243,10 +243,12 @@ public partial class App : Application
         services.AddSingleton<OverlayService>();
         services.AddSingleton<HotkeyService>();
         services.AddSingleton<TrayService>();
+        services.AddSingleton<InterviewAssistant.Core.Coding.IScreenCapture, ScreenCaptureService>();
 
         // Pages
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<InterviewSessionViewModel>();
+        services.AddSingleton<LiveCodingViewModel>();
         services.AddSingleton<MockInterviewViewModel>();
         services.AddSingleton<AiProvidersViewModel>();
         services.AddSingleton<AudioSettingsViewModel>();

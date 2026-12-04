@@ -41,6 +41,7 @@ public sealed partial class AiProvidersViewModel : PageViewModel
     [ObservableProperty] private bool? _healthy;
     [ObservableProperty] private string _activeProviderId = "";
     [ObservableProperty] private bool _sendTemperature = true;
+    [ObservableProperty] private bool _acceptsImages;
     [ObservableProperty] private string _anthropicEffort = "low";
     [ObservableProperty] private string _inputPrice = "";
     [ObservableProperty] private string _outputPrice = "";
@@ -205,6 +206,7 @@ public sealed partial class AiProvidersViewModel : PageViewModel
         TimeoutSeconds = value.TimeoutSeconds;
         Streaming = value.Streaming;
         SendTemperature = value.SendTemperature;
+        AcceptsImages = value.AcceptsImages;
         AnthropicEffort = value.AnthropicEffort;
         InputPrice = value.InputPricePerMTok?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
         OutputPrice = value.OutputPricePerMTok?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
@@ -289,6 +291,7 @@ public sealed partial class AiProvidersViewModel : PageViewModel
         var profile = Selected with
         {
             SendTemperature = SendTemperature,
+            AcceptsImages = AcceptsImages,
             AnthropicEffort = AnthropicEffort,
             InputPricePerMTok = inPrice,
             OutputPricePerMTok = outPrice,
@@ -416,7 +419,7 @@ public sealed partial class AiProvidersViewModel : PageViewModel
     {
         Name = Name, Kind = Kind, AuthMethod = AuthMethod, Endpoint = Endpoint, Model = Model,
         Temperature = Temperature, MaxOutputTokens = (int)MaxOutputTokens, TimeoutSeconds = (int)TimeoutSeconds,
-        ConnectTimeoutSeconds = (int)ConnectTimeoutSeconds, Streaming = Streaming, SendTemperature = SendTemperature,
+        ConnectTimeoutSeconds = (int)ConnectTimeoutSeconds, Streaming = Streaming, SendTemperature = SendTemperature, AcceptsImages = AcceptsImages,
         AnthropicEffort = AnthropicEffort, Enabled = true,
     };
 

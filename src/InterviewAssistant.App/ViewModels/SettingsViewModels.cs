@@ -226,6 +226,9 @@ public sealed partial class OverlaySettingsViewModel : PageViewModel
     [ObservableProperty] private bool _showConcepts;
     [ObservableProperty] private string _toggleHotkey = "";
     [ObservableProperty] private string _privacyHotkey = "";
+    [ObservableProperty] private string _captureCodeHotkey = "";
+    [ObservableProperty] private string _sendCodeHotkey = "";
+    [ObservableProperty] private string _clearCodeHotkey = "";
     [ObservableProperty] private string _hotkeyError = "";
     [ObservableProperty] private double _backgroundOpacity;
     [ObservableProperty] private double _captionLineSpacing;
@@ -266,6 +269,9 @@ public sealed partial class OverlaySettingsViewModel : PageViewModel
         ShowConcepts = o.ShowConcepts;
         ToggleHotkey = o.ToggleOverlayHotkey;
         PrivacyHotkey = o.PrivacyModeHotkey;
+        CaptureCodeHotkey = o.CaptureCodeHotkey;
+        SendCodeHotkey = o.SendCodeHotkey;
+        ClearCodeHotkey = o.ClearCodeHotkey;
         BackgroundOpacity = o.BackgroundOpacity;
         CaptionLineSpacing = o.CaptionLineSpacing;
         LockPosition = o.LockPosition;
@@ -280,6 +286,8 @@ public sealed partial class OverlaySettingsViewModel : PageViewModel
         var errors = new List<string>();
         if (!HotkeyGesture.TryParse(ToggleHotkey, out _)) errors.Add($"'{ToggleHotkey}' is not a valid hotkey");
         if (!HotkeyGesture.TryParse(PrivacyHotkey, out _)) errors.Add($"'{PrivacyHotkey}' is not a valid hotkey");
+        foreach (var h in new[] { CaptureCodeHotkey, SendCodeHotkey, ClearCodeHotkey })
+            if (!HotkeyGesture.TryParse(h, out _)) errors.Add($"'{h}' is not a valid hotkey");
         HotkeyError = errors.Count == 0 ? "" : string.Join("; ", errors) + " (use e.g. Ctrl+Alt+O).";
         _ = _settings.UpdateAsync(s => s with
         {
@@ -295,6 +303,9 @@ public sealed partial class OverlaySettingsViewModel : PageViewModel
                 ShowConcepts = ShowConcepts,
                 ToggleOverlayHotkey = HotkeyGesture.TryParse(ToggleHotkey, out var t) ? t.ToString() : s.Overlay.ToggleOverlayHotkey,
                 PrivacyModeHotkey = HotkeyGesture.TryParse(PrivacyHotkey, out var p) ? p.ToString() : s.Overlay.PrivacyModeHotkey,
+                CaptureCodeHotkey = HotkeyGesture.TryParse(CaptureCodeHotkey, out var cc) ? cc.ToString() : s.Overlay.CaptureCodeHotkey,
+                SendCodeHotkey = HotkeyGesture.TryParse(SendCodeHotkey, out var sc) ? sc.ToString() : s.Overlay.SendCodeHotkey,
+                ClearCodeHotkey = HotkeyGesture.TryParse(ClearCodeHotkey, out var xc) ? xc.ToString() : s.Overlay.ClearCodeHotkey,
                 BackgroundOpacity = BackgroundOpacity,
                 CaptionLineSpacing = CaptionLineSpacing,
                 LockPosition = LockPosition,

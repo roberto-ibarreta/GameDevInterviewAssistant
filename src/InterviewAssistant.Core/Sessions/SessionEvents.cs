@@ -19,7 +19,17 @@ public sealed record TranscriptEvent(TranscriptUpdate Update) : SessionEvent;
 public sealed record QuestionDetectedEvent(DetectedQuestion Question) : SessionEvent;
 
 /// <param name="Variant">Set for regenerated variants, e.g. "Shorter version".</param>
-public sealed record AnswerStartedEvent(string AnswerId, DetectedQuestion Question, string ProviderName, string Model, AnswerLanguageMode Language, string? Variant = null) : SessionEvent;
+public sealed record AnswerStartedEvent(string AnswerId, DetectedQuestion Question, string ProviderName, string Model, AnswerLanguageMode Language, string? Variant = null) : SessionEvent
+{
+    /// <summary>A Live Coding suggestion: talk-track lines arrive as <see cref="AnswerLineEvent"/>s, code as <see cref="CodeUpdatedEvent"/>s.</summary>
+    public bool IsCoding { get; init; }
+}
+
+/// <summary>
+/// Live Coding: the code of an answer so far (the whole text each time, so the UI simply replaces it).
+/// <paramref name="Language"/> is the protocol tag (csharp, hlsl, cpp, python, gdscript). Display only; never executed.
+/// </summary>
+public sealed record CodeUpdatedEvent(string AnswerId, string Language, string Code, bool IsComplete) : SessionEvent;
 
 /// <summary>
 /// A protocol line of an answer. <see cref="Pinyin"/> is set for completed Mandarin lines;

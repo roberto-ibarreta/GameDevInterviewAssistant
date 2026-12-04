@@ -35,6 +35,8 @@ public sealed record AppSettings
     public DiagnosticsSettings Diagnostics { get; init; } = new();
     /// <summary>First-launch setup wizard state.</summary>
     public OnboardingSettings Onboarding { get; init; } = new();
+    /// <summary>Live Coding sessions: code language, auto-update and page capture.</summary>
+    public LiveCodingSettings LiveCoding { get; init; } = new();
 
     /// <summary>Returns a copy with every value clamped to a valid range and missing parts restored.</summary>
     public AppSettings Normalize()
@@ -62,6 +64,7 @@ public sealed record AppSettings
             Knowledge = (Knowledge ?? new()).Normalize(),
             Diagnostics = (Diagnostics ?? new()).Normalize(),
             Onboarding = Onboarding ?? new(),
+            LiveCoding = (LiveCoding ?? new()).Normalize(),
         };
     }
 
@@ -144,6 +147,12 @@ public sealed record OverlaySettings
     /// Off by default: answers stream faster than they are read, so the overlay stays at the question by default.
     /// </summary>
     public bool AutoScroll { get; init; }
+    /// <summary>Live Coding: capture the active window as one more code page.</summary>
+    public string CaptureCodeHotkey { get; init; } = "Ctrl+Alt+K";
+    /// <summary>Live Coding: send the captured pages now instead of waiting for the auto-send delay.</summary>
+    public string SendCodeHotkey { get; init; } = "Ctrl+Alt+L";
+    /// <summary>Live Coding: clear the captured pages.</summary>
+    public string ClearCodeHotkey { get; init; } = "Ctrl+Alt+Shift+K";
 
     public OverlaySettings Normalize() => this with
     {
@@ -159,6 +168,9 @@ public sealed record OverlaySettings
         Top = double.IsInfinity(Top) ? double.NaN : Top,
         ToggleOverlayHotkey = string.IsNullOrWhiteSpace(ToggleOverlayHotkey) ? "Ctrl+Alt+O" : ToggleOverlayHotkey,
         PrivacyModeHotkey = string.IsNullOrWhiteSpace(PrivacyModeHotkey) ? "Ctrl+Alt+P" : PrivacyModeHotkey,
+        CaptureCodeHotkey = string.IsNullOrWhiteSpace(CaptureCodeHotkey) ? "Ctrl+Alt+K" : CaptureCodeHotkey,
+        SendCodeHotkey = string.IsNullOrWhiteSpace(SendCodeHotkey) ? "Ctrl+Alt+L" : SendCodeHotkey,
+        ClearCodeHotkey = string.IsNullOrWhiteSpace(ClearCodeHotkey) ? "Ctrl+Alt+Shift+K" : ClearCodeHotkey,
     };
 }
 
@@ -297,6 +309,11 @@ public sealed record ProviderProfile
     public string? FallbackProviderId { get; init; }
     /// <summary>Send <c>temperature</c> (OpenAI-compatible only). Some reasoning models reject it; Claude never receives it.</summary>
     public bool SendTemperature { get; init; } = true;
+    /// <summary>
+    /// The model accepts images (screenshots for Live Coding). OpenAI-compatible only, off by default because many models
+    /// do not; Claude always accepts images and the Mock provider ignores them.
+    /// </summary>
+    public bool AcceptsImages { get; init; }
     /// <summary>Anthropic <c>output_config.effort</c>: low | medium | high. Low keeps live answers fast.</summary>
     public string AnthropicEffort { get; init; } = "low";
     /// <summary>Optional user-entered prices (USD per million tokens) used to estimate cost. No built-in price list.</summary>
@@ -330,6 +347,9 @@ public sealed record ProviderProfile
     };
 
     public static string ApiKeySecretName(string profileId) => $"provider.{profileId}.apikey";
+
+    /// <summary>True when requests with images (screenshots) can be sent to this profile.</summary>
+    public bool CanSendImages => Kind is LlmProviderKind.Anthropic or LlmProviderKind.Mock || AcceptsImages;
 }
 
 public sealed record PromptSettings
@@ -371,6 +391,8 @@ public enum LlmTask
     DocumentExtraction = 6,
     /// <summary>Interview preparation report sections.</summary>
     InterviewPreparation = 7,
+    /// <summary>Live Coding suggestions (talk track + code from screenshots and the conversation).</summary>
+    LiveCoding = 8,
 }
 
 /// <summary>
@@ -517,4 +539,27 @@ public sealed record OnboardingSettings
     public DateTimeOffset? CompletedUtc { get; init; }
     /// <summary>Steps the user skipped (shown as "to do" later).</summary>
     public IReadOnlyList<string> SkippedSteps { get; init; } = [];
+}
+
+/// <summary>Language of the suggested code. <see cref="Auto"/> follows the code on screen.</summary>
+public enum CodeLanguage { Auto = 0, CSharp = 1, Hlsl = 2, Cpp = 3, Python = 4, GDScript = 5 }
+
+public sealed record LiveCodingSettings
+{
+    public const int MaxPagesLimit = 10;
+
+    public CodeLanguage Language { get; init; } = CodeLanguage.Auto;
+    /// <summary>Regenerate the suggestion when the interviewer asks a follow-up question.</summary>
+    public bool AutoUpdateOnQuestions { get; init; } = true;
+    /// <summary>Captured pages are sent this long after the last capture (0 = only on the send hotkey).</summary>
+    public int AutoSendDelayMs { get; init; } = 3000;
+    /// <summary>Pages kept per session; the oldest is dropped beyond this.</summary>
+    public int MaxPages { get; init; } = MaxPagesLimit;
+
+    public LiveCodingSettings Normalize() => this with
+    {
+        Language = Enum.IsDefined(Language) ? Language : CodeLanguage.Auto,
+        AutoSendDelayMs = AutoSendDelayMs <= 0 ? 0 : Math.Clamp(AutoSendDelayMs, 1000, 30_000),
+        MaxPages = Math.Clamp(MaxPages, 1, MaxPagesLimit),
+    };
 }

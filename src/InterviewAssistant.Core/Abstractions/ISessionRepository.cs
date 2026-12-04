@@ -2,7 +2,7 @@ using InterviewAssistant.Core.Models;
 
 namespace InterviewAssistant.Core.Abstractions;
 
-public enum SessionKind { Live = 0, Practice = 1, MockInterview = 2 }
+public enum SessionKind { Live = 0, Practice = 1, MockInterview = 2, LiveCoding = 3 }
 
 public sealed record SessionRecord(
     string Id,
@@ -57,6 +57,10 @@ public sealed record StoredSuggestion(
     public decimal? EstimatedCostUsd { get; init; }
     /// <summary>Failure reason (never contains secrets).</summary>
     public string? Error { get; init; }
+    /// <summary>Live Coding: the suggested code (display only; never executed).</summary>
+    public string? Code { get; init; }
+    /// <summary>Live Coding: protocol language tag of <see cref="Code"/> (csharp, hlsl, cpp, python, gdscript).</summary>
+    public string? CodeLanguage { get; init; }
 }
 
 /// <summary>Lifecycle of a stored suggestion. Only <see cref="Completed"/> means the model finished normally.</summary>

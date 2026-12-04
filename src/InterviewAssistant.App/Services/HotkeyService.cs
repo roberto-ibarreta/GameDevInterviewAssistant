@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using InterviewAssistant.App.State;
 using InterviewAssistant.Core.Settings;
 using InterviewAssistant.Windows;
@@ -10,13 +11,18 @@ using Microsoft.Extensions.Logging;
 namespace InterviewAssistant.App.Services;
 
 /// <summary>
-/// System-wide hotkeys (RegisterHotKey) for showing/hiding the overlay and toggling presentation
-/// privacy mode. Registration failures (e.g. conflicts with other apps) are reported, not thrown.
+/// System-wide hotkeys (RegisterHotKey) for showing/hiding the overlay, toggling presentation privacy mode and the
+/// Live Coding capture / send / clear keys (sent as <see cref="LiveCodingHotkeyMessage"/>). Registration failures
+/// (e.g. conflicts with other apps) are reported, not thrown.
 /// </summary>
 public sealed partial class HotkeyService : ObservableObject, IDisposable
 {
     private const int OverlayId = 0xB001;
     private const int PrivacyId = 0xB002;
+    private const int CaptureCodeId = 0xB003;
+    private const int SendCodeId = 0xB004;
+    private const int ClearCodeId = 0xB005;
+    private static readonly int[] AllIds = [OverlayId, PrivacyId, CaptureCodeId, SendCodeId, ClearCodeId];
 
     private readonly ISettingsService _settings;
     private readonly OverlayService _overlay;
@@ -43,8 +49,9 @@ public sealed partial class HotkeyService : ObservableObject, IDisposable
         Register(_settings.Current.Overlay);
         _settings.Changed += (_, e) =>
         {
-            if (e.Previous.Overlay.ToggleOverlayHotkey != e.Current.Overlay.ToggleOverlayHotkey
-                || e.Previous.Overlay.PrivacyModeHotkey != e.Current.Overlay.PrivacyModeHotkey)
+            OverlaySettings a = e.Previous.Overlay, b = e.Current.Overlay;
+            if (a.ToggleOverlayHotkey != b.ToggleOverlayHotkey || a.PrivacyModeHotkey != b.PrivacyModeHotkey
+                || a.CaptureCodeHotkey != b.CaptureCodeHotkey || a.SendCodeHotkey != b.SendCodeHotkey || a.ClearCodeHotkey != b.ClearCodeHotkey)
             {
                 Application.Current.Dispatcher.InvokeAsync(() => Register(e.Current.Overlay));
             }
@@ -54,12 +61,14 @@ public sealed partial class HotkeyService : ObservableObject, IDisposable
     private void Register(OverlaySettings overlay)
     {
         if (_hwnd == 0) return;
-        NativeMethods.UnregisterHotKey(_hwnd, OverlayId);
-        NativeMethods.UnregisterHotKey(_hwnd, PrivacyId);
+        foreach (var id in AllIds) NativeMethods.UnregisterHotKey(_hwnd, id);
         var results = new[]
         {
             TryRegister(OverlayId, overlay.ToggleOverlayHotkey, "Show/hide overlay"),
             TryRegister(PrivacyId, overlay.PrivacyModeHotkey, "Privacy mode"),
+            TryRegister(CaptureCodeId, overlay.CaptureCodeHotkey, "Capture code page"),
+            TryRegister(SendCodeId, overlay.SendCodeHotkey, "Send code pages"),
+            TryRegister(ClearCodeId, overlay.ClearCodeHotkey, "Clear code pages"),
         };
         Status = string.Join(" · ", results);
     }
@@ -87,6 +96,18 @@ public sealed partial class HotkeyService : ObservableObject, IDisposable
                 _state.PrivacyMode = !_state.PrivacyMode;
                 handled = true;
                 break;
+            case CaptureCodeId:
+                WeakReferenceMessenger.Default.Send(new LiveCodingHotkeyMessage(LiveCodingHotkey.Capture));
+                handled = true;
+                break;
+            case SendCodeId:
+                WeakReferenceMessenger.Default.Send(new LiveCodingHotkeyMessage(LiveCodingHotkey.Send));
+                handled = true;
+                break;
+            case ClearCodeId:
+                WeakReferenceMessenger.Default.Send(new LiveCodingHotkeyMessage(LiveCodingHotkey.Clear));
+                handled = true;
+                break;
         }
         return 0;
     }
@@ -95,10 +116,14 @@ public sealed partial class HotkeyService : ObservableObject, IDisposable
     {
         if (_hwnd != 0)
         {
-            NativeMethods.UnregisterHotKey(_hwnd, OverlayId);
-            NativeMethods.UnregisterHotKey(_hwnd, PrivacyId);
+            foreach (var id in AllIds) NativeMethods.UnregisterHotKey(_hwnd, id);
         }
         _source?.RemoveHook(WndProc);
         _source = null;
     }
 }
+
+public enum LiveCodingHotkey { Capture, Send, Clear }
+
+/// <summary>A Live Coding hotkey was pressed (handled by the Live Coding page).</summary>
+public sealed record LiveCodingHotkeyMessage(LiveCodingHotkey Action);

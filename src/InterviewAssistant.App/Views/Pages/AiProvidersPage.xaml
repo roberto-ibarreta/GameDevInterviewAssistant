@@ -129,6 +129,9 @@
                         <ui:ToggleSwitch IsChecked="{Binding Streaming}" Content="Stream responses (show sentences as they arrive)" Margin="0,12,0,0" />
                         <ui:ToggleSwitch IsChecked="{Binding SendTemperature}" Content="Send temperature (turn off if the model rejects it)" Margin="0,10,0,0"
                                          Visibility="{Binding UsesTemperature, Converter={StaticResource BoolToVis}}" />
+                        <ui:ToggleSwitch IsChecked="{Binding AcceptsImages}" Margin="0,10,0,0"
+                                         Content="Model accepts images (needed for Live Coding screenshots; only if your model supports vision)"
+                                         Visibility="{Binding UsesTemperature, Converter={StaticResource BoolToVis}}" />
                         <StackPanel Visibility="{Binding IsAnthropic, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Effort (Claude reasons on every request; lower effort = faster answers)" Style="{StaticResource FieldLabel}" />
                             <ComboBox ItemsSource="{Binding Efforts}" SelectedItem="{Binding AnthropicEffort}" Width="160" HorizontalAlignment="Left" />

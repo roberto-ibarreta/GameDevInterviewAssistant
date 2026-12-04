@@ -166,9 +166,27 @@ public sealed class AnthropicLlmProvider : ILlmProvider
         return p;
     }
 
-    private static BetaMessageParam ToParam(LlmMessage m) => m.Role == LlmRole.User
-        ? new BetaUserMessageParam { Content = m.Content }
-        : new BetaAssistantMessageParam { Content = m.Content };
+    private static BetaMessageParam ToParam(LlmMessage m)
+    {
+        if (m.Role != LlmRole.User) return new BetaAssistantMessageParam { Content = m.Content };
+        if (m.Images.Count == 0) return new BetaUserMessageParam { Content = m.Content };
+        // Images first, then the text that refers to them (Anthropic's recommended order).
+        var blocks = new List<BetaContentBlockParam>();
+        foreach (var image in m.Images)
+            blocks.Add(new BetaImageBlockParam
+            {
+                Source = new BetaBase64ImageSource { Data = Convert.ToBase64String(image.Data), MediaType = ToMediaType(image.MediaType) },
+            });
+        blocks.Add(new BetaTextBlockParam { Text = m.Content });
+        return new BetaUserMessageParam { Content = blocks };
+    }
+
+    private static MediaType ToMediaType(string mediaType) => mediaType switch
+    {
+        LlmImage.Png => MediaType.ImagePng,
+        LlmImage.Jpeg => MediaType.ImageJpeg,
+        _ => throw new LlmProviderException(LlmErrorKind.Configuration, $"Unsupported image type '{mediaType}'."),
+    };
 
     private static Effort ParseEffort(string? value) => (value ?? "low").ToLowerInvariant() switch
     {

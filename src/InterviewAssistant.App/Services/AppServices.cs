@@ -205,6 +205,8 @@ public sealed class SessionRunner
         if (CheckCapture() is { } captureProblem) throw new SessionNotReadyException(captureProblem);
         WeakReferenceMessenger.Default.Send(new ViewModels.SessionStartingMessage());
         _state.Reset();
+        _state.IsCodingSession = options.Kind == SessionKind.LiveCoding;
+        RunningKind = options.Kind;
         var session = await _coordinator.StartAsync(options);
         await SaveMetadataAsync(session.SessionId);
         _elapsed.Restart();
@@ -248,10 +250,12 @@ public sealed class SessionRunner
         if (batch.Count < 2) return batch;
         var lastLine = new Dictionary<(string, AnswerPartKind, AnswerLang, int), int>();
         var lastCaption = new Dictionary<(AudioChannel, string), int>();
+        var lastCode = new Dictionary<string, int>();
         for (var i = 0; i < batch.Count; i++)
         {
             switch (batch[i])
             {
+                case CodeUpdatedEvent c: lastCode[c.AnswerId] = i; break;
                 case AnswerLineEvent l: lastLine[(l.AnswerId, l.Kind, l.Lang, l.Index)] = i; break;
                 case TranscriptEvent t: lastCaption[(t.Update.Channel, t.Update.UtteranceId)] = i; break;
             }
@@ -260,6 +264,8 @@ public sealed class SessionRunner
         {
             AnswerLineEvent { IsComplete: false } l => lastLine[(l.AnswerId, l.Kind, l.Lang, l.Index)] == i,
             TranscriptEvent { Update.IsFinal: false } t => lastCaption[(t.Update.Channel, t.Update.UtteranceId)] == i,
+            // Each code event carries the whole code so far: only the newest one in a batch matters.
+            CodeUpdatedEvent c => lastCode[c.AnswerId] == i,
             _ => true,
         });
     }
@@ -313,6 +319,10 @@ public sealed class SessionRunner
     public Task AskAsync(string question) => _coordinator.AskAsync(question);
     public Task<bool> RegenerateAsync(string questionId, AnswerVariant variant) => _coordinator.RegenerateAsync(questionId, variant);
     public bool CancelGeneration() => _coordinator.CancelGeneration();
+    public bool RequestCodingSuggestion(IReadOnlyList<Core.Coding.CapturedPage> pages, Core.Coding.CodingTrigger trigger, string? instruction = null) =>
+        _coordinator.RequestCodingSuggestion(pages, trigger, instruction);
+    public void SetCodingPages(IReadOnlyList<Core.Coding.CapturedPage> pages) => _coordinator.SetCodingPages(pages);
+    public SessionKind? RunningKind { get; private set; }
     /// <summary>Capture problems first (they need the Audio page), then the transcription provider's own check.</summary>
     public async Task<string?> CheckReadinessAsync() =>
         CheckCapture() ?? await _coordinator.CheckReadinessAsync();

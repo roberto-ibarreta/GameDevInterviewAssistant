@@ -5,6 +5,7 @@
     <!-- ViewModel-first navigation: each page view model resolves to its view here. -->
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><pages:DashboardPage /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:InterviewSessionViewModel}"><pages:InterviewSessionPage /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LiveCodingViewModel}"><pages:LiveCodingPage /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MockInterviewViewModel}"><pages:MockInterviewPage /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:InterviewPreparationViewModel}"><pages:InterviewPreparationPage /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:KnowledgeBaseViewModel}"><pages:KnowledgeBasePage /></DataTemplate>

@@ -61,6 +61,29 @@
         <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
     </Style>
 
+    <!-- Live Coding code section: language, Copy, monospace code (display only; the app never runs it). -->
+    <DataTemplate x:Key="CodeSectionTemplate" DataType="{x:Type state:AnswerViewModel}">
+        <StackPanel Visibility="{Binding HasCode, Converter={StaticResource BoolToVis}}">
+            <Grid Margin="0,10,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding CodeHeader}" Style="{StaticResource AnswerSectionLabel}" Margin="0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding CopyStatus}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource App.TextMuted}" />
+                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Copy code" Command="{Binding CopyCodeCommand}"
+                        ToolTip="Copy the code to the clipboard" />
+            </Grid>
+            <Border Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                    CornerRadius="9" Padding="12,10">
+                <TextBlock Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontSize="{Binding Display.CodeFontSize}"
+                           TextWrapping="Wrap" Foreground="{DynamicResource App.Text}" />
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Full answer card: question, body, concepts, follow-ups, status and latency. -->
     <DataTemplate x:Key="AnswerTemplate" DataType="{x:Type state:AnswerViewModel}">
         <Border Background="{DynamicResource App.SurfaceRaised}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
@@ -93,10 +116,15 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Suggested answer -->
+                <!-- Suggested answer (Live Coding: the step-by-step talk track) -->
+                <TextBlock Text="SAY · STEP BY STEP" Style="{StaticResource AnswerSectionLabel}" Margin="0,0,0,6"
+                           Visibility="{Binding IsCoding, Converter={StaticResource BoolToVis}}" />
                 <Border BorderBrush="{DynamicResource App.Accent}" BorderThickness="3,0,0,0" Padding="12,2,0,0" Margin="0,0,0,2">
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource AnswerBodyTemplate}" />
                 </Border>
+
+                <!-- Live Coding: suggested code -->
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CodeSectionTemplate}" />
 
                 <StackPanel Visibility="{Binding Display.ShowConcepts, Converter={StaticResource BoolToVis}}">
                     <StackPanel Visibility="{Binding Concepts.Count, Converter={StaticResource NotEmptyToVis}}">

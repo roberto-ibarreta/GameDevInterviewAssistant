@@ -277,6 +277,24 @@ integration 40). Not a git repository, so no diff log.
 - [x] Docs: user, installation, configuration, audio, language/Pinyin, prompts, knowledge, mock, export, troubleshooting, privacy/security, backup, performance, dependency, readiness, acceptance
 - [ ] Acceptance scenarios A, C, D, G, I with real providers / devices / installer (docs/ACCEPTANCE_TEST_PLAN.md)
 
+## Live Coding (post-M5 feature) ✅ implemented · real-provider verification PENDING
+
+- [x] Multimodal messages (`LlmMessage.Images`): Anthropic image blocks, OpenAI-compatible `image_url` parts only when
+      the profile accepts images (otherwise refused, never dropped); tests
+- [x] Active-window capture (`WindowCapture`: PrintWindow → BitBlt fallback, DWM frame crop, own window refused),
+      downscale to 1568 px long edge, PNG, fingerprint; tests + opt-in real capture (`GDIA_HARDWARE_TESTS`)
+- [x] `CodingPageSet`: same-view replace, max 10 / drop oldest, remove / clear, debounced auto-send; tests
+- [x] `CodingProtocol` (fixed policy, talk-track + `CODE|lang … END_CODE` protocol, fenced untrusted text) and
+      `CodingStreamParser` (chunk-independent, markdown-fence tolerant, runaway cut); tests
+- [x] Coordinator: `SessionKind.LiveCoding`, `LlmTask.LiveCoding`, questions → coding updates (toggle), page sends,
+      gates (AI authorized, not transcription-only, not paused), image-capable routing, persistence; tests
+- [x] Schema v6 (`suggestions.code`, `code_language`), idempotent additive migration; test
+- [x] Live Coding page, overlay Say + Code sections, Copy, hotkeys (configurable), Session History code; UiSmokeTests
+- [x] Mock provider canned coding answer (all five languages)
+- [ ] Real Claude / OpenAI vision run against a real editor capture (opt-in, manual)
+- [ ] Export: suggested code is not yet included in exports (talk track is)
+- [ ] Optional "save screenshots with the session" (screenshots are memory-only today)
+
 ## Known issues / tech debt
 
 - Microphone pick-up of system playback (measured on the dev PC: Jack Mic + Headphones on one Realtek combo jack, ~-33 dB coupling; Windows AEC unavailable on that driver). The app never mixes channels, but leaked playback is transcribed on the candidate channel. Mitigation options: separate USB mic, lower headphone volume, or a future cross-channel echo gate.
